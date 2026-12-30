@@ -66,7 +66,14 @@ def answer(number)
   @station = station
   @parity = decode.slot.next.parity
   qso = Jugo::Qso.new(their_call: station, our_call: @call, our_grid: @grid)
-  transcript = Jugo::Transcript.new(@call, station)
+  run_qso(qso, their_slot: decode.slot)
+end
+
+def seek
+  run_qso(Jugo::Qso.calling(our_call: @call, our_grid: @grid), parity: @parity, duration: slot_length)
+end
+
+def run_qso(qso, their_slot: nil, parity: nil, duration: nil)
   @trace = []
   phase = qso.phase
   result = Jugo::Schedule.new(
@@ -75,18 +82,24 @@ def answer(number)
     transmitter: @tx,
     clock: clock,
     frequency: @frequency,
-    their_slot: decode.slot
+    their_slot: their_slot,
+    parity: parity,
+    duration: duration
   ).run do |step|
     @trace << step
-    transcript.lines(step).each { |line| puts line }
+    Jugo::Transcript.lines(step, our_call: @call, their_call: qso.their_call).each { |line| puts line }
     next if qso.phase == phase
 
     puts qso.phase
     phase = qso.phase
   end
 
-  puts contact_line(result, station)
+  puts contact_line(result, qso.their_call)
   nil
+end
+
+def slot_length
+  @rx.respond_to?(:slot_duration) ? @rx.slot_duration : 15
 end
 
 def clock

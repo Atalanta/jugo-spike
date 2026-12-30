@@ -31,6 +31,25 @@ RSpec.describe 'answering from the operator' do
     ])
   end
 
+  it 'runs one CQ contact on the selected parity and returns' do
+    operator.instance_variable_set(:@parity, :even)
+    operator.instance_variable_set(:@rx, OperatorReceiver.new(clock: clock, receptions: [
+      [operator_copy('2E0IHM G4ABC IO91', -8.2)],
+      [operator_copy('2E0IHM G4ABC R-05', -7.0)],
+      [operator_copy('2E0IHM G4ABC RR73', -6.0)]
+    ]))
+
+    operator.seek
+
+    expect(transmitter.sent.map { |sent| sent[:text] }).to eq([
+      'CQ 2E0IHM IO90',
+      'G4ABC 2E0IHM -08',
+      'G4ABC 2E0IHM RR73',
+      'G4ABC 2E0IHM 73'
+    ])
+    expect(transmitter.sent.map { |sent| sent[:slot].parity }.uniq).to eq([:even])
+  end
+
   it 'still sends a CQ by hand' do
     operator.instance_variable_set(:@parity, :even)
 

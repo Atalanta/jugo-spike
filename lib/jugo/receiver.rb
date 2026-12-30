@@ -17,6 +17,10 @@ module Jugo
       @decoder = decoder
     end
 
+    def slot_duration
+      @mode.slot_duration
+    end
+
     def listen(slot = nil)
       slot ||= Slot.following(@clock.now, duration: @mode.slot_duration)
       wait_for(slot)

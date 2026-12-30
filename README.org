@@ -90,7 +90,7 @@ Press Ctrl-C to stop the contact. The contact ends before the next transmission.
 
 ~answer~ accepts a CQ with no locator, such as ~CQ 9A60CBM~, and a directed CQ, such as ~CQ DX G4ABC IO91~. For FT4, assign an FT4 receiver and transmitter to ~@rx~ and ~@tx~. ~answer~ uses the length of the CQ slot. On-air results are in [[file:docs/on-air.org][on-air results]].
 
-~cq~, ~say~, ~report~, ~roger~, ~rr73~, and ~goodbye~ send one message on ~@parity~, then listen once.
+~seek~ runs one CQ contact on ~@parity~ and returns when that contact ends. It does not start another CQ. It uses the receiver's slot length, or 15 seconds. ~cq~, ~say~, ~report~, ~roger~, ~rr73~, and ~goodbye~ send one message on ~@parity~, then listen once.
 
 ** Decoding a recording
 

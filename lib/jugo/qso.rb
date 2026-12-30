@@ -4,6 +4,8 @@ module Jugo
     CONSECUTIVE_MISSES = 4
     MISSED_BOUNDARIES = 8
 
+    attr_reader :their_call
+
     def self.calling(our_call:, our_grid:)
       new(their_call: nil, our_call: our_call, our_grid: our_grid)
     end
