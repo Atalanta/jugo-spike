@@ -37,6 +37,7 @@
       devShells = forAllSystems (pkgs: {
         default = pkgs.mkShell {
           packages = [ pkgs.ruby ];
+          JUGO_FT8_LIB = "${self.packages.${pkgs.stdenv.hostPlatform.system}.ft8}/lib/libft8.so";
         };
       });
     };
