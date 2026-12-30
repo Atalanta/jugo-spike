@@ -158,6 +158,21 @@ RSpec.describe Jugo::Console do
     expect(console.instance_variable_get(:@audio_source).instance_variable_get(:@device)).to eq('plughw:9,1')
     expect(console.instance_variable_get(:@audio_sink).instance_variable_get(:@device)).to eq('plughw:9,2')
   end
+
+  it 'names the sound cards in the status after booting' do
+    profile = Jugo::Profile.new(
+      call: '2E0IHM',
+      grid: 'IO90',
+      source: 'plughw:9,1',
+      sink: 'plughw:9,2',
+      mode: :ft8,
+      frequency: 1500
+    )
+
+    console.boot(profile, clock: clock, encoder: FakeEncoder.new(clock: clock))
+
+    expect(console.status).to eq("2E0IHM IO90\nFT8 even 1500 Hz\nRX plughw:9,1\nTX plughw:9,2")
+  end
 end
 
 class RecordingTransmitter
