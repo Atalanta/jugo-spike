@@ -14,6 +14,7 @@ module Jugo
       @our_grid = our_grid
       @listening = false
       @report = nil
+      @signal = nil
       @report_sent = false
       @signing = false
       @completed = false
@@ -27,6 +28,7 @@ module Jugo
     def message
       return "#{@their_call} #{@our_call} 73" if @signing
       return "#{@their_call} #{@our_call} R#{format('%+03d', @report.round)}" if @report
+      return "#{@their_call} #{@our_call} #{format('%+03d', @signal.round)}" if @signal
       return "CQ #{@our_call} #{@our_grid}" if @their_call.nil?
 
       "#{@their_call} #{@our_call} #{@our_grid}"
@@ -57,7 +59,7 @@ module Jugo
       return :abandoned if abandoned?
       return :terminated if terminated?
       return :signing if @signing
-      return :reporting if @report
+      return :reporting if @report || @signal
 
       :calling
     end
@@ -86,7 +88,11 @@ module Jugo
       @consecutive_misses = 0
       return if finished?
 
-      if copies.any? { |copy| working_someone_else?(copy) }
+      if @their_call.nil? && (caller = first_caller(copies))
+        @their_call = caller.text.split[1]
+        @signal = caller.snr
+        @transmissions = 0
+      elsif copies.any? { |copy| working_someone_else?(copy) }
         @abandoned = true
       elsif established? && copies.any? { |copy| their_cq?(copy) }
         @abandoned = true
@@ -122,6 +128,13 @@ module Jugo
     def their_cq?(copy)
       fields = copy.text.split
       fields.first == 'CQ' && fields.include?(@their_call)
+    end
+
+    def first_caller(copies)
+      copies.find do |copy|
+        to, from, = copy.text.split
+        to == @our_call && from && from != @our_call
+      end
     end
 
     def working_someone_else?(copy)

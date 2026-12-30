@@ -13,6 +13,36 @@ RSpec.describe Jugo::Qso do
     expect(calling.message).to eq('CQ 2E0IHM IO90')
   end
 
+  it 'answers the first station that calls, with the SNR of that copy' do
+    calling = described_class.calling(our_call: '2E0IHM', our_grid: 'IO90')
+    calling.sent
+    calling.heard([
+      Copy.new('M0XXX G4ZZZ IO91', -4.0),
+      Copy.new('2E0IHM G4ABC IO91', -8.2)
+    ])
+
+    expect(calling.message).to eq('G4ABC 2E0IHM -08')
+    expect(calling).to be_transmitting
+  end
+
+  it 'answers a station that sends no locator' do
+    calling = described_class.calling(our_call: '2E0IHM', our_grid: 'IO90')
+    calling.sent
+    calling.heard([Copy.new('2E0IHM SP6SOZ', -9.4)])
+
+    expect(calling.message).to eq('SP6SOZ 2E0IHM -09')
+  end
+
+  it 'stays with the first station when another station calls' do
+    calling = described_class.calling(our_call: '2E0IHM', our_grid: 'IO90')
+    calling.sent
+    calling.heard([Copy.new('2E0IHM G4ABC IO91', -8.2)])
+    calling.sent
+    calling.heard([Copy.new('2E0IHM M0XXX IO92', -3.0)])
+
+    expect(calling.message).to eq('G4ABC 2E0IHM -08')
+  end
+
   it 'names calling until their report, then reporting' do
     expect(qso.phase).to eq(:calling)
     qso.sent
