@@ -34,11 +34,11 @@ pry -I lib
 [4] pry(main)> decodes.map { |decode| decode.message.text }
 => ["CQ R7IW LN35", "CQ DX R6WA LN32", "CQ TA6CQ KN70", "OH3NIV ZS6S -03"]
 [5] pry(main)> decodes.select { |decode| decode.frequency < 1000 }
-=> [#<data Jugo::Decode message=#<Jugo::Message "CQ TA6CQ KN70">, frequency=681.25, time_offset=1.3600000143051147>,
-    #<data Jugo::Decode message=#<Jugo::Message "OH3NIV ZS6S -03">, frequency=990.625, time_offset=1.5999999046325684>]
+=> [#<data Jugo::Decode message=#<Jugo::Message "CQ TA6CQ KN70">, frequency=681.25, time_offset=1.3600000143051147, slot=nil>,
+    #<data Jugo::Decode message=#<Jugo::Message "OH3NIV ZS6S -03">, frequency=990.625, time_offset=1.5999999046325684, slot=nil>]
 #+end_example
 
-A decode has a message, a frequency in Hz, and a time offset in seconds; the interpretation of the time offset has not yet been validated.
+A decode has a message, a frequency in Hz, a time offset in seconds and a slot; the interpretation of the time offset has not yet been validated. The slot is nil for a decode made from a recording, and is the slot that was captured for a decode returned by ~Receiver#listen~.
 
 ** Running the specs
 
