@@ -25,6 +25,10 @@ RSpec.describe Jugo::Decoder do
     end
   end
 
+  it 'returns the SNR of each decode in dB as a float' do
+    expect(decodes.map(&:snr)).to all(be_a(Float))
+  end
+
   it 'leaves the slot of each decode unknown' do
     expect(decodes.map(&:slot)).to all(be_nil)
   end
