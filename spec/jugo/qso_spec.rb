@@ -29,4 +29,18 @@ RSpec.describe Jugo::Qso do
     expect(qso).to be_transmitting
     expect(qso.message).to eq('G4ABC 2E0IHM R-08')
   end
+
+  it 'sends 73 once when they acknowledge the report, and the contact is complete' do
+    qso.sent
+    qso.heard([Copy.new('2E0IHM G4ABC -19', -8.2)])
+    qso.sent
+    qso.heard([Copy.new('2E0IHM G4ABC RR73', -6.0)])
+
+    expect(qso.message).to eq('G4ABC 2E0IHM 73')
+
+    qso.sent
+
+    expect(qso).to be_completed
+    expect(qso).not_to be_transmitting
+  end
 end
