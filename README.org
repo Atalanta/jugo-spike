@@ -1,36 +1,10 @@
 * Jugo - Amateur Radio in Ruby, 15 seconds at a time
 
-Jugo provides a Ruby interface to FT8, listening for radio transmissions and representing received signals as Ruby objects that can be queried and manipulated.
-
-** Exploring with Pry
-
-Jugo is meant to be explored interactively. The Nix dev shell provides [[https://pry.github.io][Pry]], which gives a Ruby session with object introspection, source browsing and the ability to change the session's context to one object.
-
-#+begin_src sh
-nix develop
-pry -I lib
-#+end_src
-
-#+begin_example
-[1] pry(main)> require 'jugo'
-[2] pry(main)> wav = File.join(ENV['JUGO_FT8_TEST_WAVS'], '191111_110130.wav')
-[3] pry(main)> decodes = Jugo::Decoder.new.decode(wav)
-Block size = 1920
-Subblock size = 960
-N_FFT = 3840
-[4] pry(main)> decodes.map { |decode| decode.message.text }
-=> ["CQ R7IW LN35", "CQ DX R6WA LN32", "CQ TA6CQ KN70", "OH3NIV ZS6S -03"]
-[5] pry(main)> decodes.sort_by(&:frequency).first
-=> #<data Jugo::Decode message=#<Jugo::Message "CQ TA6CQ KN70">, frequency=681.25, time_offset=1.3600000143051147>
-[6] pry(main)> decodes.group_by { |decode| decode.message.text.start_with?('CQ') }.transform_values(&:size)
-=> {true=>3, false=>1}
-#+end_example
-
-The three lines after the decode come from ~ft8_lib~ and are harmless. ~JUGO_FT8_TEST_WAVS~ points at the recordings shipped with ~ft8_lib~, each with a ~.txt~ file listing what WSJT-X decoded from it.
-
-~ls decodes.first~ lists the methods of a decode, and ~cd decodes.first.message~ makes the message the context of the session. ~cd decodes.first~ raises ~FrozenError~: ~Jugo::Decode~ is a frozen ~Data~ value, and Pry cannot open a binding on a frozen object.
+Jugo provides a Ruby interface to FT8, listening for radio transmissions and returning decodes as Ruby objects that can be queried and manipulated.
 
 ** Listening live
+
+Live reception is awaiting validation on hardware.
 
 On a Linux machine with a sound card, the dev shell provides ~arecord~. List the cards with ~arecord -l~, then give the receiver the device:
 
@@ -40,9 +14,34 @@ receiver = Jugo::Receiver.new(audio_source: Jugo::AlsaAudioSource.new(device: 'p
 decodes = receiver.listen
 #+end_src
 
-~listen~ waits for the start of the next 15 second slot, records it, and returns the decodes. It then returns control, so call it again for the next slot. Each recording is a temporary file that is removed once it has been decoded.
+~listen~ waits for the start of the next FT8 slot, records the first 14.6 seconds of it, and returns the decodes. It then returns control, so call it again for the next slot.
 
-Use a ~plughw:~ device and not ~hw:~. The decoder needs 12 kHz mono 16 bit audio, and ~plughw:~ lets ALSA convert from whatever format the card provides, where ~hw:~ fails if the card cannot record that format itself.
+A ~plughw:~ device is recommended over ~hw:~. The decoder needs 12 kHz mono 16 bit audio, and ~plughw:~ lets ALSA convert from the format the card provides.
+
+** Exploring with Pry
+
+The Nix dev shell provides [[https://pry.github.io][Pry]] for interrogating decodes. The recordings shipped with ~ft8_lib~ give a reproducible example, and ~JUGO_FT8_TEST_WAVS~ points at them.
+
+#+begin_src sh
+nix develop
+pry -I lib
+#+end_src
+
+#+begin_example
+[1] pry(main)> require 'jugo'
+[2] pry(main)> wav = File.join(ENV.fetch('JUGO_FT8_TEST_WAVS'), '191111_110130.wav')
+[3] pry(main)> decodes = Jugo::Decoder.new.decode(wav)
+Block size = 1920
+Subblock size = 960
+N_FFT = 3840
+[4] pry(main)> decodes.map { |decode| decode.message.text }
+=> ["CQ R7IW LN35", "CQ DX R6WA LN32", "CQ TA6CQ KN70", "OH3NIV ZS6S -03"]
+[5] pry(main)> decodes.select { |decode| decode.frequency < 1000 }
+=> [#<data Jugo::Decode message=#<Jugo::Message "CQ TA6CQ KN70">, frequency=681.25, time_offset=1.3600000143051147>,
+    #<data Jugo::Decode message=#<Jugo::Message "OH3NIV ZS6S -03">, frequency=990.625, time_offset=1.5999999046325684>]
+#+end_example
+
+The three diagnostic lines after decoding come from ~ft8_lib~. A decode has a message, a frequency in Hz, and a time offset in seconds. The time offset comes from ~ft8_lib~ and has not yet been validated against WSJT-X.
 
 ** Running the specs
 
