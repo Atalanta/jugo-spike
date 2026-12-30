@@ -25,6 +25,10 @@ RSpec.describe Jugo::Decoder do
     end
   end
 
+  it 'leaves the slot of each decode unknown' do
+    expect(decodes.map(&:slot)).to all(be_nil)
+  end
+
   it 'returns decodes whose messages are Jugo::Message values' do
     expect(decodes.map(&:message)).to all(be_a(Jugo::Message))
   end

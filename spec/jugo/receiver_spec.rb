@@ -25,6 +25,12 @@ RSpec.describe Jugo::Receiver do
       expect(audio_source.captured_at).to eq([next_slot_start])
     end
 
+    it 'attributes each decode to the slot that was captured' do
+      decodes = receiver.listen
+
+      expect(decodes.map(&:slot).uniq).to eq([Jugo::Slot.new(start: next_slot_start)])
+    end
+
     it 'returns the decodes of the captured audio' do
       decodes = receiver.listen
 
