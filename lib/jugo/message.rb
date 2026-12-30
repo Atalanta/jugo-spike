@@ -31,5 +31,9 @@ module Jugo
     def hash
       payload.hash
     end
+
+    def inspect
+      "#<#{self.class} #{text.inspect}>"
+    end
   end
 end
