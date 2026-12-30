@@ -28,6 +28,24 @@ RSpec.describe Jugo::Schedule do
     Struct.new(:message, :snr).new(Struct.new(:text).new(text), snr)
   end
 
+  it 'follows a 7.5 second CQ onto 7.5 second slots' do
+    ft4_clock = FakeClock.new(Time.utc(2019, 11, 11, 11, 1, 22))
+    raising = RaisingTransmitter.new(clock: ft4_clock)
+    ft4 = described_class.new(
+      qso: qso,
+      receiver: receiver,
+      transmitter: raising,
+      clock: ft4_clock,
+      frequency: 1500,
+      their_slot: Jugo::Slot.new(start: Time.utc(2019, 11, 11, 11, 1, 0), duration: 7.5)
+    )
+
+    ft4.run
+
+    expect(raising.slots.map(&:duration).uniq).to eq([7.5])
+    expect(raising.slots.first.start).to eq(Time.utc(2019, 11, 11, 11, 1, 22, 500_000))
+  end
+
   it 'stops the contact when the operator interrupts' do
     interrupting = InterruptingTransmitter.new
     running = described_class.new(
