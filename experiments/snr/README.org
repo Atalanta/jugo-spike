@@ -23,7 +23,7 @@ Two constants come from measurement. Neither is fitted to WSJT-X.
 
 ** Accuracy on known signals
 
-Against signals with a known SNR in white Gaussian noise, the estimator has a bias below 0.1 dB and a standard deviation of 0.25 to 0.5 dB from -18 dB to +10 dB. ~ft8_lib~ decodes about half of the signals at -19 dB and 10 to 21 % at -20 dB. The bias rises to +0.6 dB at -20 dB, because the decoder keeps the signals whose noise realisation is favourable.
+Against signals with a known SNR in white Gaussian noise, the estimator has a bias below 0.1 dB and a standard deviation of 0.25 to 0.5 dB from -18 dB to +10 dB. ~ft8_lib~ decodes about half of the signals at -19 dB and 10 to 21 % at -20 dB. The bias rises to +0.6 dB at -20 dB, because only signals with a favourable noise realisation decode at that level.
 
 The measured noise is the mean noise power, so the estimate subtracts the noise that the signal bins contain. Skipping the subtraction raises the estimate by 0.9 dB at -20 dB, by 0.5 dB at -17 dB, and by 0.2 dB at -12 dB.
 
@@ -55,7 +55,7 @@ WSJT-X decodes weaker signals. At -20 dB =jt9= decodes 93 of 96 Jugo signals and
 
 *** What the evidence leaves open
 
-White noise shows no calibration difference, and real noise shows differences of -2.5 to +18.7 dB by recording. The cause of that dependence is unmeasured. Band occupancy, non-white noise, and the definition of noise are all candidates, and this investigation has not separated them. Until it does, the SNR is experimental.
+White noise shows no calibration difference, and real noise shows differences of -2.5 to +18.7 dB by recording. The cause of that dependence is unmeasured. Band occupancy, non-white noise, and the definition of noise are all candidates, and none of them has been separated from the others. The SNR stays experimental until they are.
 
 ** Other estimators
 

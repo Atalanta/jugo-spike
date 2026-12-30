@@ -47,9 +47,9 @@ decodes.each do |decode|
 end
 #+end_src
 
-Tune the radio to an FT4 frequency, such as 14.080 MHz USB on 20 m. ~listen~ waits for the next 7.5 second boundary and records the first 7.1 seconds of the slot. Decoding takes about 5 ms, so a loop of ~listen~ calls receives consecutive slots. FT8 stays the default, and the receiver, the decoder, and ~Jugo::Slot~ accept ~mode: :ft4~ or ~duration: 7.5~.
+Tune the radio to an FT4 frequency, such as 14.080 MHz USB on 20 m. ~listen~ waits for the next 7.5 second boundary and records the first 7.1 seconds of the slot. Decoding takes about 5 ms, so a loop of ~listen~ calls receives consecutive slots. FT8 is the default. ~Receiver~ and ~Decoder~ take ~mode: :ft4~, and ~Jugo::Slot~ takes ~duration: 7.5~.
 
-A recording decodes the same way. This session ran in the repository root with the recordings that ~spec/fixtures/ft4~ describes:
+A recording decodes the same way. This session ran in the repository root, on a recording from ~spec/fixtures/ft4~:
 
 #+begin_example
 [1] pry(main)> require 'jugo'
@@ -69,10 +69,10 @@ A recording decodes the same way. This session ran in the repository root with t
 => :odd
 #+end_example
 
-FT4 reception has these limits:
+Known limits of FT4 reception:
 
-- Live FT4 reception is unverified on hardware. The decoder is verified on three recordings from the WSJT-X simulator, each holding one signal in white noise, and no recording of an on-air FT4 signal has been tested.
-- The SNR keeps the FT8 constants. On the three simulator recordings it reads 0.6 to 1.6 dB above the simulator setting, and the FT4 estimator has no further calibration or testing.
+- Live FT4 reception is unverified on hardware. The decoder is verified on three recordings from the WSJT-X simulator, each with one signal in white noise. Only those recordings have been tested; none is an on-air FT4 signal.
+- The SNR uses the FT8 constants. On the three simulator recordings it reads 0.6 to 1.6 dB above the simulator setting. The FT4 estimator is otherwise uncalibrated.
 - The meaning of ~time_offset~ for FT4 is unvalidated.
 - The FT4 slot parity counts 7.5 second slots from :00, as FT8 does. It is unchecked against the even and odd setting in WSJT-X.
 - A recording longer than the slot raises ~Jugo::Decoder::DecodeError~. A 15 second FT8 recording decoded with ~mode: :ft4~ raises it.
@@ -111,7 +111,7 @@ You don't need a radio to encode and decode FT8 recordings. An encoded message i
 
 The ~level:~ argument is a digital amplitude: the peak sample as a fraction of full scale. It ranges above 0 up to 1 and defaults to 0.2. Set the drive level on the sound card interface and watch the radio's ALC. Overdriving the audio input causes splatter across the band.
 
-A decode has a message, an audio frequency in Hz, a time offset in seconds, an SNR in dB and a slot. The SNR is the signal power relative to the noise power in a 2500 Hz bandwidth. The SNR is experimental. It is within 1 dB of the true value on synthetic signals in white noise from -18 dB to +10 dB, and WSJT-X 3.0.2 agrees with it there to within 0.5 dB. On real recordings the two differ by 4 dB on average, by -2.5 dB to +18.7 dB depending on the recording, for a cause that is unmeasured. The [[file:experiments/snr/README.org][SNR investigation]] has the method and the results. The meaning of the time offset is unvalidated. A decode from a recording has a nil slot. A decode from ~receiver.listen~ has the slot that was captured.
+A decode has a message, an audio frequency in Hz, a time offset in seconds, an SNR in dB and a slot. The SNR is the signal-to-noise ratio: the signal power relative to the noise power in a 2500 Hz bandwidth. It is experimental. On synthetic signals in white noise from -18 dB to +10 dB it is within 1 dB of the true value, and WSJT-X 3.0.2 agrees with it to within 0.5 dB. On real recordings Jugo and WSJT-X 3.0.2 differ by 4 dB on average, and by -2.5 dB to +18.7 dB depending on the recording. The cause is unmeasured. The method and results are in the [[file:experiments/snr/README.org][SNR investigation]]. The meaning of the time offset is unvalidated. A decode from a recording has a nil slot. A decode from ~receiver.listen~ has the slot that was captured.
 
 ** Exploring with Pry
 
@@ -175,7 +175,7 @@ pry -I lib
 nix develop -c rspec
 #+end_src
 
-The expected results in the decoder specifications are the WSJT-X output shipped with the FT8 library's test recordings.
+The expected FT8 results in the decoder specifications are the WSJT-X output shipped with the FT8 library's test recordings. The FT4 recordings come from the WSJT-X simulator.
 
 ** Licence
 
