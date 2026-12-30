@@ -14,6 +14,14 @@ module Jugo
       @frequency = hertz
     end
 
+    def even
+      @parity = :even
+    end
+
+    def odd
+      @parity = :odd
+    end
+
     def listen
       decodes = @rx.listen
       decodes.each { |decode| @heard[decode.message.text.split[1]] = decode }
