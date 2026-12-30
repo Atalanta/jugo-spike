@@ -14,6 +14,7 @@ require 'jugo/slot'
 require 'jugo/transmitter'
 require 'jugo/transcript'
 require 'jugo/receiver'
+require 'jugo/profile'
 require 'jugo/qso'
 require 'jugo/schedule'
 
