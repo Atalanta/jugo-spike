@@ -10,9 +10,13 @@ Start a session from the repository:
 nix develop -c bin/jugo
 #+end_src
 
-Pry opens on the profile for this machine. ~help~ lists the operating commands. ~pry-help~ lists Pry's commands. ~ls~ and ~cd~ still move into the Ruby objects.
+Pry opens with the operating commands. ~help~ lists them. ~pry-help~ lists Pry's commands. ~ls~ and ~cd~ still move into the Ruby objects.
 
-The profile is ~config/<hostname>.rb~. It names the callsign, locator, sound cards, mode and transmit audio frequency. ~bin/jugo~ stops before opening a sound card when this machine has no profile.
+With no profile, the station is 2E0IHM in IO90, the mode is FT8, and the transmit audio frequency is 1500 Hz. ~bin/jugo~ reads ~arecord -l~ and opens the capture card named USB Audio CODEC. That is the SignaLink. It uses that card for playback as well. If the listing has only one capture card, that card is opened. ~bin/jugo~ stops before Pry when the listing has no capture card, several cards and no USB Audio CODEC, or more than one USB Audio CODEC. It does not invent a device.
+
+Amos runs NetBSD. Jugo has no NetBSD sound adapter yet, so this session does not start there.
+
+A file ~config/<hostname>.rb~ replaces the station and the cards. ~source~ is the capture card and ~sink~ is the playback card. Use a ~plughw:~ name.
 
 #+begin_src ruby
 Jugo::Profile.new(
@@ -24,8 +28,6 @@ Jugo::Profile.new(
   frequency: 1500
 )
 #+end_src
-
-~source~ is the capture card. ~sink~ is the playback card. Use a ~plughw:~ name. Run ~arecord -l~ to list the cards. The device names above are an example, not a particular machine.
 
 ~ft4~ switches to FT4 and rebuilds the receiver and transmitter for 7.5 second slots. ~ft8~ switches to FT8 and rebuilds them for 15 second slots. Neither command changes the radio frequency. A CQ chosen before the switch cannot be answered afterwards. Listen again with ~cqs~.
 
