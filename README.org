@@ -34,7 +34,7 @@ Every decode from ~listen~ has the slot in which it was received. FT8 stations a
 
 ** Transmitting
 
-The transmitter is tested only against a fake clock and a fake audio sink, and on-air operation is unverified.
+Live reception and transmission are verified on 17 metres, using a Yaesu FT-818ND and a SignaLink USB interface. Eleven stations in five countries reported the signal, the furthest about 2,100 km away. Seven of them reported a frequency within 1 Hz of the intended one. The spectral cleanliness of the signal and the delay between playback and transmission are unmeasured.
 
 #+begin_src ruby
 slot = transmitter.transmit('CQ 2E0IHM IO90', frequency: 1500, parity: :even)
