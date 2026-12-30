@@ -1,17 +1,19 @@
 require 'jugo/clock'
 require 'jugo/decoder'
+require 'jugo/mode'
 require 'jugo/slot'
 
 module Jugo
   class Receiver
-    def initialize(audio_source:, clock: Clock.new, decoder: Decoder.new)
+    def initialize(audio_source:, mode: :ft8, clock: Clock.new, decoder: Decoder.new(mode: mode))
+      @mode = Mode.fetch(mode)
       @clock = clock
       @audio_source = audio_source
       @decoder = decoder
     end
 
     def listen
-      slot = Slot.following(@clock.now)
+      slot = Slot.following(@clock.now, duration: @mode.slot_duration)
       @clock.sleep_until(slot.start)
       @audio_source.capture(slot) do |recording|
         @decoder.decode(recording).map { |decode| decode.with(slot: slot) }
