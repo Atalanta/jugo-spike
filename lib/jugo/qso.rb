@@ -1,0 +1,13 @@
+module Jugo
+  class Qso
+    def initialize(their_call:, our_call:, our_grid:)
+      @their_call = their_call
+      @our_call = our_call
+      @our_grid = our_grid
+    end
+
+    def message
+      "#{@their_call} #{@our_call} #{@our_grid}"
+    end
+  end
+end

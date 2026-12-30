@@ -11,6 +11,7 @@ require 'jugo/decoder'
 require 'jugo/slot'
 require 'jugo/transmitter'
 require 'jugo/receiver'
+require 'jugo/qso'
 
 module Jugo
   def self.library
