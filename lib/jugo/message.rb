@@ -15,7 +15,7 @@ module Jugo
     end
 
     def initialize(payload, library)
-      @payload = payload
+      @payload = payload.dup.freeze
       @library = library
     end
 
