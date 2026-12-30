@@ -134,7 +134,7 @@ RSpec.describe Jugo::Console do
 
     console.boot(profile, clock: clock, encoder: FakeEncoder.new(clock: clock), audio_source: :source, audio_sink: FakeAudioSink.new(clock: clock))
 
-    expect(console.status).to eq("2E0IHM IO90\nFT4 even 1200 Hz")
+    expect(console.status).to eq("2E0IHM IO90\nFT4 even 1200 Hz\nRX plughw:9,1\nTX plughw:9,2")
     expect(console.heard).to eq({})
     expect(console.instance_variable_get(:@rx).slot_duration).to eq(7.5)
 

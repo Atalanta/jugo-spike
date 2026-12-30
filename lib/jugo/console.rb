@@ -6,6 +6,8 @@ module Jugo
       @frequency = profile.frequency
       @parity = :even
       @heard = {}
+      @source = profile.source
+      @sink = profile.sink
       @clock = clock
       @encoder = encoder
       @audio_source = audio_source || AlsaAudioSource.new(device: profile.source)
@@ -36,7 +38,10 @@ module Jugo
     end
 
     def status
-      "#{@call} #{@grid}\n#{@mode.to_s.upcase} #{@parity} #{@frequency} Hz"
+      lines = ["#{@call} #{@grid}", "#{@mode.to_s.upcase} #{@parity} #{@frequency} Hz"]
+      lines << "RX #{@source}" if @source
+      lines << "TX #{@sink}" if @sink
+      lines.join("\n")
     end
 
     def heard
