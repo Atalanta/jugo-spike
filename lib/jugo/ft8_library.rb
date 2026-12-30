@@ -3,17 +3,23 @@ require 'fiddle'
 module Jugo
   class Ft8Library
     class PackError < StandardError; end
+    class DecodeError < StandardError; end
 
     RC_OK = 0
     MESSAGE_SIZE = 12
     PAYLOAD_SIZE = 10
     TEXT_SIZE = 35
     OFFSETS_SIZE = 20
+    DECODE_SIZE = 20
+    FREQUENCY_OFFSET = 12
+    MAX_DECODES = 50
+    POINTER = Fiddle::TYPE_VOIDP
 
     def initialize(path)
       handle = Fiddle.dlopen(path)
-      @encode = bind(handle, 'ftx_message_encode', 3)
-      @decode = bind(handle, 'ftx_message_decode', 4)
+      @encode = bind(handle, 'ftx_message_encode', [POINTER, POINTER, POINTER])
+      @decode = bind(handle, 'ftx_message_decode', [POINTER, POINTER, POINTER, POINTER])
+      @decode_wav = bind(handle, 'jugo_decode_wav', [POINTER, POINTER, Fiddle::TYPE_INT])
     end
 
     def pack(text)
@@ -32,10 +38,23 @@ module Jugo
       text.to_s
     end
 
+    def decode_wav(path)
+      records = allocate(DECODE_SIZE * MAX_DECODES)
+      count = @decode_wav.call(path, records, MAX_DECODES)
+      raise DecodeError, "cannot decode #{path.inspect}" if count.negative?
+
+      Array.new(count) { |index| read_decode(records[index * DECODE_SIZE, DECODE_SIZE]) }
+    end
+
     private
 
-    def bind(handle, name, argument_count)
-      Fiddle::Function.new(handle[name], [Fiddle::TYPE_VOIDP] * argument_count, Fiddle::TYPE_INT)
+    def read_decode(record)
+      frequency, time_offset = record[FREQUENCY_OFFSET, 8].unpack('ff')
+      [record[0, PAYLOAD_SIZE], frequency, time_offset]
+    end
+
+    def bind(handle, name, argument_types)
+      Fiddle::Function.new(handle[name], argument_types, Fiddle::TYPE_INT)
     end
 
     def allocate(size)
