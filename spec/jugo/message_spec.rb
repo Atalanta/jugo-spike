@@ -1,0 +1,27 @@
+RSpec.describe Jugo::Message do
+  let(:text) { 'CQ 2E0IHM IO90' }
+  let(:payload) { ['00000020e7009d0f8488'].pack('H*') }
+
+  describe '.encode' do
+    it 'packs the text into the 77 bit FT8 payload' do
+      expect(described_class.encode(text).payload).to eq(payload)
+    end
+
+    it 'raises EncodeError for text FT8 cannot carry' do
+      expect { described_class.encode('THIS TEXT IS FAR TOO LONG FOR FT8') }
+        .to raise_error(Jugo::Message::EncodeError)
+    end
+  end
+
+  describe '.from_payload' do
+    it 'unpacks the text from a payload packed by another implementation' do
+      expect(described_class.from_payload(payload).text).to eq(text)
+    end
+  end
+
+  describe '#text' do
+    it 'returns the text that was encoded' do
+      expect(described_class.encode(text).text).to eq(text)
+    end
+  end
+end
