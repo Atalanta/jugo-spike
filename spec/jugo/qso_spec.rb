@@ -30,6 +30,17 @@ RSpec.describe Jugo::Qso do
     expect(qso.message).to eq('G4ABC 2E0IHM R-08')
   end
 
+  %w[RR73 73].each do |payload|
+    it "finishes without completing when they send #{payload} before we have sent a report" do
+      qso.sent
+      qso.heard([Copy.new("2E0IHM G4ABC #{payload}", -6.0)])
+
+      expect(qso).not_to be_completed
+      expect(qso).to be_terminated
+      expect(qso).not_to be_transmitting
+    end
+  end
+
   it 'sends 73 once when they acknowledge the report, and the contact is complete' do
     qso.sent
     qso.heard([Copy.new('2E0IHM G4ABC -19', -8.2)])

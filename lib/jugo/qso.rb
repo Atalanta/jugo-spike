@@ -9,6 +9,7 @@ module Jugo
       @report_sent = false
       @signing = false
       @completed = false
+      @terminated = false
     end
 
     def message
@@ -19,15 +20,19 @@ module Jugo
     end
 
     def transmitting?
-      !completed? && !listening?
+      !finished? && !listening?
     end
 
     def listening?
-      @listening && !completed?
+      @listening && !finished?
     end
 
     def completed?
       @completed
+    end
+
+    def terminated?
+      @terminated
     end
 
     def sent
@@ -37,10 +42,10 @@ module Jugo
     end
 
     def heard(copies)
-      return if completed?
+      return if finished?
 
-      if @report_sent && copies.any? { |copy| acknowledgement_from_them?(copy) }
-        @signing = true
+      if copies.any? { |copy| acknowledgement_from_them?(copy) }
+        @report_sent ? @signing = true : @terminated = true
       elsif (report = copies.find { |copy| report_from_them?(copy) })
         @report = report.snr
       end
@@ -54,7 +59,11 @@ module Jugo
     end
 
     def acknowledgement_from_them?(copy)
-      addressed?(copy) && payload_of(copy) == 'RR73'
+      addressed?(copy) && %w[RR73 73].include?(payload_of(copy))
+    end
+
+    def finished?
+      completed? || terminated?
     end
 
     def addressed?(copy)
