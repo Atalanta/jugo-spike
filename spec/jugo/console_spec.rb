@@ -90,6 +90,16 @@ RSpec.describe Jugo::Console do
 
     expect(console.status).to eq("2E0IHM IO90\nFT4 odd 1200 Hz")
   end
+
+  it 'returns the latest copy of each station from the last listen' do
+    decode = Struct.new(:message, :snr).new(Struct.new(:text).new('2E0IHM G4ABC IO91'), -8.2)
+    console.instance_variable_set(:@rx, QuietReceiver.new([decode]))
+    console.instance_variable_set(:@heard, {})
+
+    console.listen
+
+    expect(console.heard.fetch('G4ABC')).to eq(decode)
+  end
 end
 
 class RecordingTransmitter
@@ -106,7 +116,11 @@ class RecordingTransmitter
 end
 
 class QuietReceiver
+  def initialize(decodes = [])
+    @decodes = decodes
+  end
+
   def listen(_slot = nil)
-    Jugo::Reception.new(slot: Jugo::Slot.new(start: Time.utc(2019, 11, 11, 11, 1, 45)), decodes: [])
+    Jugo::Reception.new(slot: Jugo::Slot.new(start: Time.utc(2019, 11, 11, 11, 1, 45)), decodes: @decodes)
   end
 end
