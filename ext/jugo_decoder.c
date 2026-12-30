@@ -1,5 +1,6 @@
 #include "jugo_decoder.h"
 
+#include <math.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
@@ -7,19 +8,34 @@
 #include <common/monitor.h>
 #include <common/wave.h>
 #include <ft8/decode.h>
+#include <ft8/encode.h>
 
 enum {
     SAMPLE_RATE = 12000,
     MAX_CANDIDATES = 140,
     MIN_SCORE = 10,
     LDPC_ITERATIONS = 25,
-    OVERSAMPLING = 2
+    OVERSAMPLING = 2,
+    MAX_BLOCKS = 128,
+    BASELINE_BELOW_BINS = 24,
+    BASELINE_ABOVE_BINS = 31,
+    SIGNAL_GUARD_BELOW_BINS = 2,
+    SIGNAL_GUARD_ABOVE_BINS = 10,
+    BASELINE_BINS = BASELINE_BELOW_BINS + BASELINE_ABOVE_BINS + 1
 };
 
-_Static_assert(sizeof(jugo_decode_t) == 20, "jugo_decode_t must be 20 bytes");
+static const double REFERENCE_BANDWIDTH_HZ = 2500.0;
+static const double HANN_NOISE_BANDWIDTH_BINS = 1.5;
+static const double BASELINE_QUANTILE = 0.25;
+static const double BASELINE_BELOW_MEAN_DB = 2.094;
+static const double SIGNAL_LOSS_DB = 1.75;
+static const double MIN_POWER_RATIO = 1e-3;
+
+_Static_assert(sizeof(jugo_decode_t) == 24, "jugo_decode_t must be 24 bytes");
 _Static_assert(offsetof(jugo_decode_t, payload) == 0, "payload must be at offset 0");
 _Static_assert(offsetof(jugo_decode_t, frequency_hz) == 12, "frequency_hz must be at offset 12");
 _Static_assert(offsetof(jugo_decode_t, time_offset_s) == 16, "time_offset_s must be at offset 16");
+_Static_assert(offsetof(jugo_decode_t, snr_db) == 20, "snr_db must be at offset 20");
 
 static int already_decoded(const jugo_decode_t *out, int count, const ftx_message_t *message)
 {
@@ -31,6 +47,86 @@ static int already_decoded(const jugo_decode_t *out, int count, const ftx_messag
     return 0;
 }
 
+static int compare_floats(const void *a, const void *b)
+{
+    float x = *(const float *)a;
+    float y = *(const float *)b;
+    return (x > y) - (x < y);
+}
+
+static float median(float *values, int count)
+{
+    qsort(values, count, sizeof(float), compare_floats);
+    return count % 2 ? values[count / 2] : 0.5f * (values[count / 2 - 1] + values[count / 2]);
+}
+
+static float lower_quantile(float *values, int count, double quantile)
+{
+    qsort(values, count, sizeof(float), compare_floats);
+    return values[(int)(quantile * (count - 1))];
+}
+
+static float bin_power(const ftx_waterfall_t *waterfall, const ftx_candidate_t *candidate, int block, int bin)
+{
+    long offset = (((long)block * waterfall->time_osr + candidate->time_sub) * waterfall->freq_osr + candidate->freq_sub)
+                      * waterfall->num_bins
+                  + bin;
+    return powf(10.0f, WF_ELEM_MAG(waterfall->mag[offset]) / 10.0f);
+}
+
+static double signal_power(const ftx_waterfall_t *waterfall, const ftx_candidate_t *candidate, const uint8_t *tones)
+{
+    double total = 0;
+    int count = 0;
+
+    for (int symbol = 0; symbol < FT8_NN; symbol++) {
+        int block = candidate->time_offset + symbol;
+        if (block < 0 || block >= waterfall->num_blocks) {
+            continue;
+        }
+        total += bin_power(waterfall, candidate, block, candidate->freq_offset + tones[symbol]);
+        count++;
+    }
+    return count ? total / count : 0;
+}
+
+static double noise_power(const ftx_waterfall_t *waterfall, const ftx_candidate_t *candidate)
+{
+    float baseline[BASELINE_BINS];
+    int bins = 0;
+
+    for (int offset = -BASELINE_BELOW_BINS; offset <= BASELINE_ABOVE_BINS; offset++) {
+        int bin = candidate->freq_offset + offset;
+        if (bin < 0 || bin >= waterfall->num_bins) {
+            continue;
+        }
+        if (offset >= -SIGNAL_GUARD_BELOW_BINS && offset <= SIGNAL_GUARD_ABOVE_BINS) {
+            continue;
+        }
+        float column[MAX_BLOCKS];
+        for (int block = 0; block < waterfall->num_blocks; block++) {
+            column[block] = bin_power(waterfall, candidate, block, bin);
+        }
+        baseline[bins++] = median(column, waterfall->num_blocks);
+    }
+    return lower_quantile(baseline, bins, BASELINE_QUANTILE) * pow(10.0, BASELINE_BELOW_MEAN_DB / 10.0);
+}
+
+static float snr_db(const monitor_t *monitor, const ftx_candidate_t *candidate, const ftx_message_t *message)
+{
+    uint8_t tones[FT8_NN];
+    ft8_encode(message->payload, tones);
+
+    const ftx_waterfall_t *waterfall = &monitor->wf;
+    double ratio = signal_power(waterfall, candidate, tones) / noise_power(waterfall, candidate) - 1.0;
+    double noise_bandwidth_hz = HANN_NOISE_BANDWIDTH_BINS / (monitor->symbol_period * waterfall->freq_osr);
+
+    if (ratio < MIN_POWER_RATIO) {
+        ratio = MIN_POWER_RATIO;
+    }
+    return (float)(10.0 * log10(ratio) + 10.0 * log10(noise_bandwidth_hz / REFERENCE_BANDWIDTH_HZ) + SIGNAL_LOSS_DB);
+}
+
 static void fill(jugo_decode_t *decode, const monitor_t *monitor, const ftx_candidate_t *candidate, const ftx_message_t *message)
 {
     const ftx_waterfall_t *waterfall = &monitor->wf;
@@ -40,6 +136,7 @@ static void fill(jugo_decode_t *decode, const monitor_t *monitor, const ftx_cand
     memcpy(decode->payload, message->payload, FTX_PAYLOAD_LENGTH_BYTES);
     decode->frequency_hz = bin / monitor->symbol_period;
     decode->time_offset_s = block * monitor->symbol_period;
+    decode->snr_db = snr_db(monitor, candidate, message);
 }
 
 static int decode_candidates(const monitor_t *monitor, jugo_decode_t *out, int max)

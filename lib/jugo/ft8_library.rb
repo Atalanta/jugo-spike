@@ -11,7 +11,7 @@ module Jugo
     PAYLOAD_SIZE = 10
     TEXT_SIZE = 35
     OFFSETS_SIZE = 20
-    DECODE_SIZE = 20
+    DECODE_SIZE = 24
     FREQUENCY_OFFSET = 12
     MAX_DECODES = 50
     POINTER = Fiddle::TYPE_VOIDP
@@ -56,8 +56,8 @@ module Jugo
     private
 
     def read_decode(record)
-      frequency, time_offset = record[FREQUENCY_OFFSET, 8].unpack('ff')
-      [record[0, PAYLOAD_SIZE], frequency, time_offset]
+      frequency, time_offset, snr = record[FREQUENCY_OFFSET, 12].unpack('fff')
+      [record[0, PAYLOAD_SIZE], frequency, time_offset, snr]
     end
 
     def bind(handle, name, argument_types)
