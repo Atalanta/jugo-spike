@@ -46,6 +46,7 @@ module Jugo
     end
 
     def sent
+      @consecutive_misses = 0
       @transmissions += 1 unless @signing
       @report_sent = true if @report && !@signing
       @completed = true if @signing
@@ -60,6 +61,7 @@ module Jugo
     end
 
     def heard(copies)
+      @consecutive_misses = 0
       return if finished?
 
       if established? && copies.any? { |copy| their_cq?(copy) }
