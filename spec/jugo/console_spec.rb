@@ -121,6 +121,43 @@ RSpec.describe Jugo::Console do
       help     list these commands
     COMMANDS
   end
+
+  it 'opens on the station, mode and audio frequency from the profile' do
+    profile = Jugo::Profile.new(
+      call: '2E0IHM',
+      grid: 'IO90',
+      source: 'plughw:9,1',
+      sink: 'plughw:9,2',
+      mode: :ft4,
+      frequency: 1200
+    )
+
+    console.boot(profile, clock: clock, encoder: FakeEncoder.new(clock: clock), audio_source: :source, audio_sink: FakeAudioSink.new(clock: clock))
+
+    expect(console.status).to eq("2E0IHM IO90\nFT4 even 1200 Hz")
+    expect(console.heard).to eq({})
+    expect(console.instance_variable_get(:@rx).slot_duration).to eq(7.5)
+
+    slot = console.instance_variable_get(:@tx).transmit('CQ 2E0IHM IO90', frequency: 1200, parity: :even)
+
+    expect(slot.duration).to eq(7.5)
+  end
+
+  it 'opens the sound cards named by the profile' do
+    profile = Jugo::Profile.new(
+      call: '2E0IHM',
+      grid: 'IO90',
+      source: 'plughw:9,1',
+      sink: 'plughw:9,2',
+      mode: :ft8,
+      frequency: 1500
+    )
+
+    console.boot(profile, clock: clock, encoder: FakeEncoder.new(clock: clock))
+
+    expect(console.instance_variable_get(:@audio_source).instance_variable_get(:@device)).to eq('plughw:9,1')
+    expect(console.instance_variable_get(:@audio_sink).instance_variable_get(:@device)).to eq('plughw:9,2')
+  end
 end
 
 class RecordingTransmitter
