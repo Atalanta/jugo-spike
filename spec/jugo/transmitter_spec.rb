@@ -1,3 +1,4 @@
+require 'support/decoding_audio_sink'
 require 'support/fake_audio_sink'
 require 'support/fake_clock'
 require 'support/fake_encoder'
@@ -154,6 +155,67 @@ RSpec.describe Jugo::Transmitter do
 
         expect(sink.played.size).to eq(1)
       end
+    end
+  end
+
+  describe 'in FT4 mode' do
+    subject(:transmitter) { described_class.new(audio_sink: sink, clock: clock, mode: :ft4) }
+
+    let(:clock) { FakeClock.new(Time.utc(2019, 11, 11, 11, 1, 22), wake_offsets: wake_offsets) }
+    let(:wake_offsets) { [] }
+    let(:sink) { DecodingAudioSink.new(clock: clock, decoder: Jugo::Decoder.new(mode: :ft4)) }
+    let(:odd_slot_start) { Time.utc(2019, 11, 11, 11, 1, 22, 500_000) }
+    let(:even_slot_start) { Time.utc(2019, 11, 11, 11, 1, 30) }
+
+    def transmit(parity)
+      transmitter.transmit('CQ 2E0IHM IO90', frequency: 1500, parity: parity)
+    end
+
+    it 'waits for the start of the next odd 7.5 second slot' do
+      transmit(:odd)
+
+      expect(clock.waits).to eq([odd_slot_start])
+    end
+
+    it 'waits for the start of the next even 7.5 second slot' do
+      transmit(:even)
+
+      expect(clock.waits).to eq([even_slot_start])
+    end
+
+    it 'plays once, at the start of the slot' do
+      transmit(:odd)
+
+      expect(sink.played.map { |played| played[:at] }).to eq([odd_slot_start])
+    end
+
+    it 'plays audio that the FT4 decoder decodes to the message' do
+      transmit(:odd)
+
+      expect(sink.played.first[:decodes].map { |decode| decode.message.text }).to eq(['CQ 2E0IHM IO90'])
+    end
+
+    it 'plays the message at the requested frequency' do
+      transmit(:odd)
+
+      expect(sink.played.first[:decodes].first.frequency).to be_within(3).of(1500)
+    end
+
+    it 'returns the 7.5 second slot it transmitted in' do
+      expect(transmit(:odd)).to eq(Jugo::Slot.new(start: odd_slot_start, duration: 7.5))
+    end
+
+    context 'when the clock wakes beyond the tolerance' do
+      let(:wake_offsets) { [0.3] }
+
+      it 'raises MissedSlot and plays nothing' do
+        expect { transmit(:odd) }.to raise_error(Jugo::Transmitter::MissedSlot)
+        expect(sink.played).to be_empty
+      end
+    end
+
+    it 'rejects a mode that is neither ft8 nor ft4' do
+      expect { described_class.new(audio_sink: sink, mode: :ft2) }.to raise_error(ArgumentError)
     end
   end
 end
