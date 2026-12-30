@@ -10,6 +10,7 @@ module Jugo
       @signing = false
       @completed = false
       @terminated = false
+      @abandoned = false
     end
 
     def message
@@ -35,6 +36,10 @@ module Jugo
       @terminated
     end
 
+    def abandoned?
+      @abandoned
+    end
+
     def sent
       @report_sent = true if @report && !@signing
       @completed = true if @signing
@@ -44,7 +49,9 @@ module Jugo
     def heard(copies)
       return if finished?
 
-      if copies.any? { |copy| acknowledgement_from_them?(copy) }
+      if established? && copies.any? { |copy| their_cq?(copy) }
+        @abandoned = true
+      elsif copies.any? { |copy| acknowledgement_from_them?(copy) }
         @report_sent ? @signing = true : @terminated = true
       elsif (report = copies.find { |copy| report_from_them?(copy) })
         @report = report.snr
@@ -63,7 +70,16 @@ module Jugo
     end
 
     def finished?
-      completed? || terminated?
+      completed? || terminated? || abandoned?
+    end
+
+    def established?
+      @report || @report_sent
+    end
+
+    def their_cq?(copy)
+      fields = copy.text.split
+      fields.first == 'CQ' && fields.include?(@their_call)
     end
 
     def addressed?(copy)

@@ -14,6 +14,15 @@ RSpec.describe Jugo::Qso do
     expect(qso).not_to be_transmitting
   end
 
+  it 'keeps calling when they repeat CQ' do
+    qso.sent
+    qso.heard([Copy.new('CQ G4ABC IO91', -10.0)])
+
+    expect(qso).to be_transmitting
+    expect(qso).not_to be_terminated
+    expect(qso.message).to eq('G4ABC 2E0IHM IO90')
+  end
+
   it 'calls again when their slot has nothing from them' do
     qso.sent
     qso.heard([])
@@ -39,6 +48,17 @@ RSpec.describe Jugo::Qso do
       expect(qso).to be_terminated
       expect(qso).not_to be_transmitting
     end
+  end
+
+  it 'abandons an established exchange when they call CQ again' do
+    qso.sent
+    qso.heard([Copy.new('2E0IHM G4ABC -19', -8.2)])
+    qso.sent
+    qso.heard([Copy.new('CQ G4ABC IO91', -10.0)])
+
+    expect(qso).to be_abandoned
+    expect(qso).not_to be_completed
+    expect(qso).not_to be_transmitting
   end
 
   it 'sends 73 once when they acknowledge the report, and the contact is complete' do
