@@ -35,4 +35,38 @@ RSpec.describe Jugo::Console do
 
     expect(slot.duration).to eq(15)
   end
+
+  it 'sends the next CQ at the chosen audio frequency' do
+    sending = RecordingTransmitter.new
+    console.instance_variable_set(:@tx, sending)
+    console.instance_variable_set(:@rx, QuietReceiver.new)
+    console.instance_variable_set(:@call, '2E0IHM')
+    console.instance_variable_set(:@grid, 'IO90')
+    console.instance_variable_set(:@parity, :even)
+    console.instance_variable_set(:@heard, {})
+
+    expect(console.freq(1200)).to eq(1200)
+    console.cq
+
+    expect(sending.sent.first).to include(frequency: 1200, text: 'CQ 2E0IHM IO90')
+  end
+end
+
+class RecordingTransmitter
+  attr_reader :sent
+
+  def initialize
+    @sent = []
+  end
+
+  def transmit(text, frequency:, parity: nil, slot: nil)
+    @sent << { text: text, frequency: frequency, parity: parity }
+    Jugo::Slot.new(start: Time.utc(2019, 11, 11, 11, 1, 30))
+  end
+end
+
+class QuietReceiver
+  def listen(_slot = nil)
+    Jugo::Reception.new(slot: Jugo::Slot.new(start: Time.utc(2019, 11, 11, 11, 1, 45)), decodes: [])
+  end
 end
