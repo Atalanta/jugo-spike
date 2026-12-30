@@ -14,7 +14,7 @@ receiver    = Jugo::Receiver.new(audio_source: source)
 transmitter = Jugo::Transmitter.new(audio_sink: sink)
 #+end_src
 
-The Nix dev shell includes ~arecord~ and ~aplay~ on Linux. Find the sound cards with ~arecord -l~. Prefer a ~plughw:~ device to ~hw:~: the audio is 12 kHz mono 16 bit, and ~plughw:~ devices include format conversion.
+The Nix dev shell includes ~arecord~ and ~aplay~ on Linux. Find the sound cards with ~arecord -l~. Prefer a ~plughw:~ device to ~hw:~. The audio is 12 kHz mono 16 bit, and ~plughw:~ devices include format conversion.
 
 ** Listening live
 
@@ -34,36 +34,40 @@ Every decode from ~listen~ has the slot in which it was received. FT8 stations a
 
 ** Transmitting
 
-Transmitting is tested only against a fake clock and a fake audio sink.
+The transmitter is tested only against a fake clock and a fake audio sink, and on-air operation is unverified.
 
 #+begin_src ruby
 slot = transmitter.transmit('CQ 2E0IHM IO90', frequency: 1500, parity: :even)
 #+end_src
 
-Each call transmits one message in the next slot of the given parity, and the return value is that slot. Answer a station heard in an odd slot in an even slot, and the reverse.
+Each call transmits one message in the next slot of the given parity. The return value is that slot. Answer a station heard in an odd slot in an even slot, and a station heard in an even slot in an odd slot.
 
 ~transmit~ raises ~Jugo::Transmitter::MissedSlot~ before playing audio when the clock is more than the start tolerance past the start of the slot. The tolerance is 0.25 seconds unless set with ~tolerance:~.
 
-The tolerance applies to the moment playback is invoked. The signal is on air later, after process start, ALSA buffering and interface latency, so measure the total on your own equipment. Keep the system clock accurate.
+The tolerance applies to the moment playback is invoked. The signal is on air later, after process start, ALSA buffering and sound card interface latency. Measure the total delay on your own equipment. Synchronize the system clock to a time source such as NTP.
 
 ** Encoding and decoding recordings
 
-Encode and decode FT8 audio without a radio. An encoded message is a 14 second WAV file, with the signal beginning half a second in:
+Encode and decode FT8 audio on any computer. An encoded message is a 14 second WAV file, with the signal beginning half a second in:
 
 #+begin_example
-[1] pry(main)> message = Jugo::Message.encode('CQ 2E0IHM IO90')
-[2] pry(main)> Jugo::Encoder.new.encode(message, frequency: 1500, path: 'tx.wav')
-[3] pry(main)> Jugo::Decoder.new.decode('tx.wav').map { |decode| decode.message.text }
+[1] pry(main)> require 'jugo'
+=> true
+[2] pry(main)> message = Jugo::Message.encode('CQ 2E0IHM IO90')
+=> #<Jugo::Message "CQ 2E0IHM IO90">
+[3] pry(main)> Jugo::Encoder.new.encode(message, frequency: 1500, path: 'tx.wav')
+=> nil
+[4] pry(main)> Jugo::Decoder.new.decode('tx.wav').map { |decode| decode.message.text }
 => ["CQ 2E0IHM IO90"]
 #+end_example
 
-The ~level:~ argument is a digital amplitude: the peak sample as a fraction of full scale, above 0 and up to 1, with a default of 0.2. Set the drive level on the interface and watch the radio's ALC. Overdriving the audio input causes splatter across the band.
+The ~level:~ argument is a digital amplitude: the peak sample as a fraction of full scale. It ranges above 0 up to 1 and defaults to 0.2. Set the drive level on the sound card interface and watch the radio's ALC. Overdriving the audio input causes splatter across the band.
 
 A decode has a message, a frequency in Hz, a time offset in seconds and a slot. The meaning of the time offset is unvalidated. A decode from a recording has a nil slot. A decode from ~receiver.listen~ has the slot that was captured.
 
 ** Exploring with Pry
 
-The Nix dev shell includes [[https://pry.github.io][Pry]] for interrogating decodes. The recordings shipped with ~ft8_lib~ make a reproducible example, and ~JUGO_FT8_TEST_WAVS~ is the path of their directory.
+The Nix dev shell includes [[https://pry.github.io][Pry]] for interrogating decodes. The recordings shipped with ~ft8_lib~ are a reproducible example. ~JUGO_FT8_TEST_WAVS~ is the path of their directory.
 
 #+begin_src sh
 nix develop
@@ -72,13 +76,43 @@ pry -I lib
 
 #+begin_example
 [1] pry(main)> require 'jugo'
+=> true
 [2] pry(main)> wav = File.join(ENV.fetch('JUGO_FT8_TEST_WAVS'), '191111_110130.wav')
+=> "/nix/store/a9pm324b3vhy22jymacl28yf9g1n53w7-source/test/wav/191111_110130.wav"
 [3] pry(main)> decodes = Jugo::Decoder.new.decode(wav)
+=> [#<data Jugo::Decode
+  message=#<Jugo::Message "CQ R7IW LN35">,
+  frequency=1290.625,
+  time_offset=1.5999999046325684,
+  slot=nil>,
+ #<data Jugo::Decode
+  message=#<Jugo::Message "CQ DX R6WA LN32">,
+  frequency=2096.875,
+  time_offset=1.5199999809265137,
+  slot=nil>,
+ #<data Jugo::Decode
+  message=#<Jugo::Message "CQ TA6CQ KN70">,
+  frequency=681.25,
+  time_offset=1.3600000143051147,
+  slot=nil>,
+ #<data Jugo::Decode
+  message=#<Jugo::Message "OH3NIV ZS6S -03">,
+  frequency=990.625,
+  time_offset=1.5999999046325684,
+  slot=nil>]
 [4] pry(main)> decodes.map { |decode| decode.message.text }
 => ["CQ R7IW LN35", "CQ DX R6WA LN32", "CQ TA6CQ KN70", "OH3NIV ZS6S -03"]
 [5] pry(main)> decodes.select { |decode| decode.frequency < 1000 }
-=> [#<data Jugo::Decode message=#<Jugo::Message "CQ TA6CQ KN70">, frequency=681.25, time_offset=1.3600000143051147, slot=nil>,
-    #<data Jugo::Decode message=#<Jugo::Message "OH3NIV ZS6S -03">, frequency=990.625, time_offset=1.5999999046325684, slot=nil>]
+=> [#<data Jugo::Decode
+  message=#<Jugo::Message "CQ TA6CQ KN70">,
+  frequency=681.25,
+  time_offset=1.3600000143051147,
+  slot=nil>,
+ #<data Jugo::Decode
+  message=#<Jugo::Message "OH3NIV ZS6S -03">,
+  frequency=990.625,
+  time_offset=1.5999999046325684,
+  slot=nil>]
 #+end_example
 
 ** Running the specs
@@ -87,8 +121,8 @@ pry -I lib
 nix develop -c rspec
 #+end_src
 
-The expected results in the decoder specifications are the WSJT-X output that accompanies the FT8 library's test recordings.
+The expected results in the decoder specifications are the WSJT-X output shipped with the FT8 library's test recordings.
 
-** Licence
+** License
 
-Jugo is licensed under BSD 2-Clause; see ~LICENSE~. The waveform synthesis is adapted from ~ft8_lib~ (MIT), and ~NOTICE~ contains the copyright and licence of that code.
+Jugo is licensed under BSD 2-Clause; see ~LICENSE~. The waveform synthesis is adapted from ~ft8_lib~ (MIT), and ~NOTICE~ contains the copyright and license of that code.
