@@ -37,4 +37,23 @@ RSpec.describe Jugo::Message do
       expect(message.payload).to eq(payload)
     end
   end
+
+  describe 'equality' do
+    let(:same) { described_class.from_payload(payload.dup) }
+    let(:other) { described_class.from_payload(payload.reverse) }
+    let(:message) { described_class.from_payload(payload) }
+
+    it 'treats messages with the same payload as equal' do
+      expect(message).to eq(same)
+    end
+
+    it 'treats messages with different payloads as unequal' do
+      expect(message).not_to eq(other)
+    end
+
+    it 'groups messages with the same payload together' do
+      groups = [message, same, other].group_by(&:itself)
+      expect(groups.values.map(&:size)).to contain_exactly(2, 1)
+    end
+  end
 end
