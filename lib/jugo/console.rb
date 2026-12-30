@@ -26,6 +26,10 @@ module Jugo
       "#{@call} #{@grid}\n#{@mode.to_s.upcase} #{@parity} #{@frequency} Hz"
     end
 
+    def heard
+      @heard
+    end
+
     def listen
       decodes = @rx.listen
       decodes.each { |decode| @heard[decode.message.text.split[1]] = decode }
