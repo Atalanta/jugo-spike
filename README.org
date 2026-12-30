@@ -31,9 +31,6 @@ pry -I lib
 [1] pry(main)> require 'jugo'
 [2] pry(main)> wav = File.join(ENV.fetch('JUGO_FT8_TEST_WAVS'), '191111_110130.wav')
 [3] pry(main)> decodes = Jugo::Decoder.new.decode(wav)
-Block size = 1920
-Subblock size = 960
-N_FFT = 3840
 [4] pry(main)> decodes.map { |decode| decode.message.text }
 => ["CQ R7IW LN35", "CQ DX R6WA LN32", "CQ TA6CQ KN70", "OH3NIV ZS6S -03"]
 [5] pry(main)> decodes.select { |decode| decode.frequency < 1000 }
@@ -41,10 +38,12 @@ N_FFT = 3840
     #<data Jugo::Decode message=#<Jugo::Message "OH3NIV ZS6S -03">, frequency=990.625, time_offset=1.5999999046325684>]
 #+end_example
 
-The three diagnostic lines after decoding come from ~ft8_lib~. A decode has a message, a frequency in Hz, and a time offset in seconds. The time offset comes from ~ft8_lib~ and has not yet been validated against WSJT-X.
+Native diagnostic output from ~ft8_lib~ is omitted from the transcript. A decode has a message, a frequency in Hz, and a time offset in seconds; the interpretation of the time offset has not yet been validated.
 
 ** Running the specs
 
 #+begin_src sh
 nix develop -c rspec
 #+end_src
+
+The decoder specifications compare Jugo's results against the WSJT-X output accompanying the FT8 library's test recordings.
