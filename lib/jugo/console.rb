@@ -22,6 +22,10 @@ module Jugo
       @parity = :odd
     end
 
+    def status
+      "#{@call} #{@grid}\n#{@mode.to_s.upcase} #{@parity} #{@frequency} Hz"
+    end
+
     def listen
       decodes = @rx.listen
       decodes.each { |decode| @heard[decode.message.text.split[1]] = decode }
