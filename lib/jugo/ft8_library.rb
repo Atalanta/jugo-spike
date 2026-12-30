@@ -4,6 +4,7 @@ module Jugo
   class Ft8Library
     class PackError < StandardError; end
     class DecodeError < StandardError; end
+    class SynthesisError < StandardError; end
 
     RC_OK = 0
     MESSAGE_SIZE = 12
@@ -20,6 +21,7 @@ module Jugo
       @encode = bind(handle, 'ftx_message_encode', [POINTER, POINTER, POINTER])
       @decode = bind(handle, 'ftx_message_decode', [POINTER, POINTER, POINTER, POINTER])
       @decode_wav = bind(handle, 'jugo_decode_wav', [POINTER, POINTER, Fiddle::TYPE_INT])
+      @encode_wav = bind(handle, 'jugo_encode_wav', [POINTER, Fiddle::TYPE_FLOAT, Fiddle::TYPE_FLOAT, POINTER])
     end
 
     def pack(text)
@@ -44,6 +46,11 @@ module Jugo
       raise DecodeError, "cannot decode #{path.inspect}" if count.negative?
 
       Array.new(count) { |index| read_decode(records[index * DECODE_SIZE, DECODE_SIZE]) }
+    end
+
+    def synthesize_wav(payload, frequency, level, path)
+      code = @encode_wav.call(payload, frequency, level, path)
+      raise SynthesisError, "cannot write #{path.inspect}" unless code.zero?
     end
 
     private
