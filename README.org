@@ -65,7 +65,7 @@ You don't need a radio to encode and decode FT8 recordings. An encoded message i
 
 The ~level:~ argument is a digital amplitude: the peak sample as a fraction of full scale. It ranges above 0 up to 1 and defaults to 0.2. Set the drive level on the sound card interface and watch the radio's ALC. Overdriving the audio input causes splatter across the band.
 
-A decode has a message, an audio frequency in Hz, a time offset in seconds and a slot. The meaning of the time offset is unvalidated. A decode from a recording has a nil slot. A decode from ~receiver.listen~ has the slot that was captured.
+A decode has a message, an audio frequency in Hz, a time offset in seconds, an SNR in dB and a slot. The SNR is the signal power relative to the noise power in a 2500 Hz bandwidth. It is within 1 dB of the true value on synthetic signals from -18 dB to +10 dB. On the recordings shipped with ~ft8_lib~ it reads about 10 dB higher than WSJT-X, for a cause that is unmeasured. The [[file:experiments/snr/README.org][SNR investigation]] has the method and the results. The meaning of the time offset is unvalidated. A decode from a recording has a nil slot. A decode from ~receiver.listen~ has the slot that was captured.
 
 ** Exploring with Pry
 
@@ -86,21 +86,25 @@ pry -I lib
   message=#<Jugo::Message "CQ R7IW LN35">,
   frequency=1290.625,
   time_offset=1.5999999046325684,
+  snr=-2.383504867553711,
   slot=nil>,
  #<data Jugo::Decode
   message=#<Jugo::Message "CQ DX R6WA LN32">,
   frequency=2096.875,
   time_offset=1.5199999809265137,
+  snr=-4.696758270263672,
   slot=nil>,
  #<data Jugo::Decode
   message=#<Jugo::Message "CQ TA6CQ KN70">,
   frequency=681.25,
   time_offset=1.3600000143051147,
+  snr=-8.384970664978027,
   slot=nil>,
  #<data Jugo::Decode
   message=#<Jugo::Message "OH3NIV ZS6S -03">,
   frequency=990.625,
   time_offset=1.5999999046325684,
+  snr=-15.252243041992188,
   slot=nil>]
 [4] pry(main)> decodes.map { |decode| decode.message.text }
 => ["CQ R7IW LN35", "CQ DX R6WA LN32", "CQ TA6CQ KN70", "OH3NIV ZS6S -03"]
@@ -109,11 +113,13 @@ pry -I lib
   message=#<Jugo::Message "CQ TA6CQ KN70">,
   frequency=681.25,
   time_offset=1.3600000143051147,
+  snr=-8.384970664978027,
   slot=nil>,
  #<data Jugo::Decode
   message=#<Jugo::Message "OH3NIV ZS6S -03">,
   frequency=990.625,
   time_offset=1.5999999046325684,
+  snr=-15.252243041992188,
   slot=nil>]
 #+end_example
 
