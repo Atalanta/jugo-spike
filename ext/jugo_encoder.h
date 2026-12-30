@@ -8,6 +8,6 @@ enum {
     JUGO_ENCODE_FT4 = 1
 };
 
-int jugo_encode_wav(const uint8_t *payload, int protocol, float frequency_hz, float level, const char *path);
+int jugo_encode_wav(const uint8_t *payload, int protocol, float frequency_hz, const char *path);
 
 #endif

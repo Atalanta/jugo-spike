@@ -14,6 +14,7 @@ enum {
 };
 
 #define GFSK_CONST_K 5.336446f
+#define AMPLITUDE 0.2f
 
 typedef struct {
     int symbols;
@@ -87,7 +88,7 @@ static int synthesize(const protocol_t *protocol, const uint8_t *tones, float fr
     return 0;
 }
 
-int jugo_encode_wav(const uint8_t *payload, int protocol_id, float frequency_hz, float level, const char *path)
+int jugo_encode_wav(const uint8_t *payload, int protocol_id, float frequency_hz, const char *path)
 {
     const protocol_t *protocol = protocol_id == JUGO_ENCODE_FT4 ? &FT4 : &FT8;
     int total_samples = (int)((protocol->slot_time - TAIL_SECONDS) * SAMPLE_RATE);
@@ -106,7 +107,7 @@ int jugo_encode_wav(const uint8_t *payload, int protocol_id, float frequency_hz,
     }
 
     for (int i = 0; i < total_samples; ++i) {
-        signal[i] *= level;
+        signal[i] *= AMPLITUDE;
     }
 
     int result = save_wav(signal, total_samples, SAMPLE_RATE, path);

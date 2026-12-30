@@ -22,7 +22,7 @@ module Jugo
       @encode = bind(handle, 'ftx_message_encode', [POINTER, POINTER, POINTER])
       @decode = bind(handle, 'ftx_message_decode', [POINTER, POINTER, POINTER, POINTER])
       @decode_wav = bind(handle, 'jugo_decode_wav', [POINTER, Fiddle::TYPE_INT, POINTER, Fiddle::TYPE_INT])
-      @encode_wav = bind(handle, 'jugo_encode_wav', [POINTER, Fiddle::TYPE_INT, Fiddle::TYPE_FLOAT, Fiddle::TYPE_FLOAT, POINTER])
+      @encode_wav = bind(handle, 'jugo_encode_wav', [POINTER, Fiddle::TYPE_INT, Fiddle::TYPE_FLOAT, POINTER])
     end
 
     def pack(text)
@@ -49,8 +49,8 @@ module Jugo
       Array.new(count) { |index| read_decode(records[index * DECODE_SIZE, DECODE_SIZE]) }
     end
 
-    def synthesize_wav(payload, frequency, level, path, protocol: :ft8)
-      code = @encode_wav.call(payload, protocol_id(protocol), frequency, level, path)
+    def synthesize_wav(payload, frequency, path, protocol: :ft8)
+      code = @encode_wav.call(payload, protocol_id(protocol), frequency, path)
       raise SynthesisError, "cannot write #{path.inspect}" unless code.zero?
     end
 
