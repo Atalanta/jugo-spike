@@ -56,4 +56,10 @@ RSpec.describe Jugo::Message do
       expect(groups.values.map(&:size)).to contain_exactly(2, 1)
     end
   end
+
+  describe '#inspect' do
+    it 'shows the text of the message and not its library' do
+      expect(described_class.from_payload(payload).inspect).to eq('#<Jugo::Message "CQ 2E0IHM IO90">')
+    end
+  end
 end
