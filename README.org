@@ -2,7 +2,7 @@
 
 Jugo provides a Ruby interface to FT8, allowing amateur radio operators to receive, interrogate and transmit messages using ordinary Ruby objects.
 
-Receiving and transmitting have the same shape. Each takes the sound card it uses as an explicit argument:
+Build a receiver and a transmitter in the same way, naming the sound card for each:
 
 #+begin_src ruby
 require 'jugo'
@@ -14,13 +14,13 @@ receiver    = Jugo::Receiver.new(audio_source: source)
 transmitter = Jugo::Transmitter.new(audio_sink: sink)
 #+end_src
 
-On Linux the Nix dev shell provides ~arecord~ and ~aplay~. List the sound cards with ~arecord -l~. A ~plughw:~ device is recommended over ~hw:~, because the audio is 12 kHz mono 16 bit and ~plughw:~ lets ALSA convert from the format the card provides.
+The Nix dev shell includes ~arecord~ and ~aplay~ on Linux. Find the sound cards with ~arecord -l~. Prefer a ~plughw:~ device to ~hw:~: the audio is 12 kHz mono 16 bit, and ~plughw:~ devices include format conversion.
 
 ** Listening live
 
 Live reception has been verified on a Linux laptop with an ALSA sound card.
 
-~listen~ waits for the start of the next FT8 slot, records the first 14.6 seconds of it, and returns the decodes. It then returns control, so call it again for the next slot.
+Call ~receiver.listen~ to wait for the next FT8 slot, record its first 14.6 seconds and decode them. The decodes are the return value. Call ~listen~ again for the next slot.
 
 #+begin_src ruby
 decodes = receiver.listen
@@ -30,25 +30,25 @@ decodes.each do |decode|
 end
 #+end_src
 
-Each decode from ~listen~ knows the slot in which it was received. FT8 stations alternate slots: even slots start at :00 and :30, and odd slots at :15 and :45.
+Every decode from ~listen~ has the slot in which it was received. FT8 stations alternate slots. Even slots start at :00 and :30, and odd slots start at :15 and :45.
 
 ** Transmitting
 
-Transmitting has not yet been verified on air. Try it first into a dummy load, or with the transmitter disabled.
+Transmitting has not yet been verified on air.
 
 #+begin_src ruby
 slot = transmitter.transmit('CQ 2E0IHM IO90', frequency: 1500, parity: :even)
 #+end_src
 
-Each call transmits one message and returns the slot that it used. Nothing repeats. A station heard in an odd slot is answered in an even one, and the other way round.
+Each call transmits one message in the next slot of the given parity, and the return value is that slot. Answer a station heard in an odd slot in an even slot, and the reverse.
 
-Jugo schedules the transmission for the next eligible slot and raises ~Jugo::Transmitter::MissedSlot~ without playing audio if the configured start tolerance, 0.25 seconds unless set with ~tolerance:~, is exceeded.
+The transmission is scheduled for the next slot of the given parity. If playback cannot start within the start tolerance, 0.25 seconds unless set with ~tolerance:~, ~Jugo::Transmitter::MissedSlot~ is raised and playback is abandoned.
 
-The tolerance applies to when playback is invoked. Process start, ALSA buffering and the interface add latency before the signal is on air, so measure it on your own equipment, and keep the system clock accurate.
+The tolerance applies to the moment playback is invoked. The signal is on air later, after process start, ALSA buffering and interface latency, so measure the total on your own equipment. Keep the system clock accurate.
 
 ** Encoding and decoding recordings
 
-No radio is needed to work with FT8 audio. ~Jugo::Encoder~ writes a message as a 14 second WAV file, with the signal beginning half a second in, and ~Jugo::Decoder~ decodes a recording:
+Encode and decode FT8 audio without a radio. An encoded message is a 14 second WAV file, with the signal beginning half a second in:
 
 #+begin_example
 [1] pry(main)> message = Jugo::Message.encode('CQ 2E0IHM IO90')
@@ -57,13 +57,13 @@ No radio is needed to work with FT8 audio. ~Jugo::Encoder~ writes a message as a
 => ["CQ 2E0IHM IO90"]
 #+end_example
 
-~level:~ is the peak digital amplitude of the audio as a fraction of full scale, above 0 and up to 1, and not RF power. It defaults to 0.2. Set the drive level with the interface and watch the radio's ALC, because overdriving the audio input splatters across the band.
+The ~level:~ argument is the peak digital amplitude as a fraction of full scale, above 0 and up to 1, with a default of 0.2. It is not RF power. Set the drive level on the interface and watch the radio's ALC. Overdriving the audio input causes splatter across the band.
 
-A decode has a message, a frequency in Hz, a time offset in seconds and a slot. The interpretation of the time offset has not yet been validated. The slot is nil for a decode made from a recording, and is the slot that was captured for a decode returned by ~Receiver#listen~.
+A decode has a message, a frequency in Hz, a time offset in seconds and a slot. The interpretation of the time offset is not yet validated. A decode from a recording has a nil slot. A decode from ~receiver.listen~ has the slot that was captured.
 
 ** Exploring with Pry
 
-The Nix dev shell provides [[https://pry.github.io][Pry]] for interrogating decodes. The recordings shipped with ~ft8_lib~ give a reproducible example, and ~JUGO_FT8_TEST_WAVS~ points at them.
+The Nix dev shell includes [[https://pry.github.io][Pry]] for interrogating decodes. The recordings shipped with ~ft8_lib~ make a reproducible example, and ~JUGO_FT8_TEST_WAVS~ holds their directory.
 
 #+begin_src sh
 nix develop
@@ -87,8 +87,8 @@ pry -I lib
 nix develop -c rspec
 #+end_src
 
-The decoder specifications compare Jugo's results against the WSJT-X output accompanying the FT8 library's test recordings.
+The decoder specifications take their expected results from the WSJT-X output that accompanies the FT8 library's test recordings.
 
 ** Licence
 
-Jugo is released under the BSD 2-Clause licence, in ~LICENSE~. The waveform synthesis is adapted from ~ft8_lib~, which is MIT licensed, and ~NOTICE~ has its copyright and licence.
+Jugo is licensed under BSD 2-Clause; see ~LICENSE~. The waveform synthesis is adapted from ~ft8_lib~ (MIT), and ~NOTICE~ holds its copyright and licence.
