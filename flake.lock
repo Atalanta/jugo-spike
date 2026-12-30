@@ -1,5 +1,21 @@
 {
   "nodes": {
+    "ft8_lib": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1756011325,
+        "narHash": "sha256-Inc6efmsVgnePK/6Ly9MRM41FcTTzyyPR7qrmHayN1U=",
+        "owner": "kgoba",
+        "repo": "ft8_lib",
+        "rev": "9fec6ca39886edbf96f4f5e71edc76da5074e871",
+        "type": "github"
+      },
+      "original": {
+        "owner": "kgoba",
+        "repo": "ft8_lib",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1798465808,
@@ -18,6 +34,7 @@
     },
     "root": {
       "inputs": {
+        "ft8_lib": "ft8_lib",
         "nixpkgs": "nixpkgs"
       }
     }
