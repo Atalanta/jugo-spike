@@ -5,7 +5,7 @@ module Jugo
     class CaptureError < StandardError; end
 
     SAMPLE_RATE = 12_000
-    SAMPLES = 175_200
+    TAIL_SECONDS = 0.4
 
     def initialize(device: 'default', recorder: 'arecord')
       @device = device
@@ -15,17 +15,21 @@ module Jugo
     def capture(slot)
       Dir.mktmpdir('jugo') do |directory|
         path = File.join(directory, "#{slot.start.strftime('%Y%m%dT%H%M%SZ')}.wav")
-        record(path)
+        record(slot, path)
         yield path
       end
     end
 
     private
 
-    def record(path)
+    def samples(slot)
+      ((slot.duration - TAIL_SECONDS) * SAMPLE_RATE).round
+    end
+
+    def record(slot, path)
       recorded = system(
         @recorder, '-q', '-D', @device, '-t', 'wav', '-f', 'S16_LE',
-        '-r', SAMPLE_RATE.to_s, '-c', '1', "--samples=#{SAMPLES}", path
+        '-r', SAMPLE_RATE.to_s, '-c', '1', "--samples=#{samples(slot)}", path
       )
       raise CaptureError, "#{@recorder} failed for device #{@device.inspect}" unless recorded
     end
