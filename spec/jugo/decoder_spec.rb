@@ -1,3 +1,5 @@
+require 'open3'
+require 'rbconfig'
 require 'tempfile'
 
 RSpec.describe Jugo::Decoder do
@@ -48,6 +50,17 @@ RSpec.describe Jugo::Decoder do
     it 'raises DecodeError' do
       expect { described_class.new.decode('/nonexistent.wav') }
         .to raise_error(Jugo::Decoder::DecodeError)
+    end
+  end
+
+  describe 'a decode in a fresh process' do
+    it 'writes nothing to standard output or standard error' do
+      library_path = File.expand_path('../../lib', __dir__)
+      script = 'Jugo::Decoder.new.decode(ARGV.fetch(0))'
+
+      stdout, stderr, status = Open3.capture3(RbConfig.ruby, '-I', library_path, '-rjugo', '-e', script, recording)
+
+      expect([stdout, stderr, status.success?]).to eq(['', '', true])
     end
   end
 end
