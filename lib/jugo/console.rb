@@ -10,6 +10,10 @@ module Jugo
       'FT8'
     end
 
+    def freq(hertz)
+      @frequency = hertz
+    end
+
     def listen
       decodes = @rx.listen
       decodes.each { |decode| @heard[decode.message.text.split[1]] = decode }
