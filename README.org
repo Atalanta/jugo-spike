@@ -2,6 +2,35 @@
 
 Jugo is a Ruby interface to FT8 and FT4. You receive and transmit messages as ordinary Ruby objects.
 
+** Operating
+
+Start a session from the repository:
+
+#+begin_src sh
+nix develop -c bin/jugo
+#+end_src
+
+Pry opens on the profile for this machine. ~help~ lists the operating commands. ~pry-help~ lists Pry's commands. ~ls~ and ~cd~ still move into the Ruby objects.
+
+The profile is ~config/<hostname>.rb~. It names the callsign, locator, sound cards, mode and transmit audio frequency. ~bin/jugo~ stops before opening a sound card when this machine has no profile.
+
+#+begin_src ruby
+Jugo::Profile.new(
+  call: '2E0IHM',
+  grid: 'IO90',
+  source: 'plughw:1,0',
+  sink: 'plughw:1,0',
+  mode: :ft8,
+  frequency: 1500
+)
+#+end_src
+
+~source~ is the capture card. ~sink~ is the playback card. Use a ~plughw:~ name. Run ~arecord -l~ to list the cards. The device names above are an example, not a particular machine.
+
+~ft4~ switches to FT4 and rebuilds the receiver and transmitter for 7.5 second slots. ~ft8~ switches to FT8 and rebuilds them for 15 second slots. Neither command changes the radio frequency. A CQ chosen before the switch cannot be answered afterwards. Listen again with ~cqs~.
+
+~freq 1200~ sets the transmit audio frequency in Hz. ~even~ and ~odd~ set the transmit parity. ~status~ shows the station, mode, parity, audio frequency and sound cards. ~heard~ returns the latest copy of each station from the last listen.
+
 ** Starting Pry
 
 Explore Jugo in [[https://pry.github.io][Pry]]. The Nix dev shell includes Pry. Enter the examples below at its prompt:
@@ -72,7 +101,7 @@ transmitter = Jugo::Transmitter.new(audio_sink: sink, mode: :ft4)
 
 ** Answering a station
 
-Load the operator helpers in the same Pry session. Connect them to the receiver and transmitter from the setup above.
+A session started with ~bin/jugo~ already has these commands. To use them with a receiver and transmitter you built by hand, load the helpers and connect them:
 
 #+begin_src ruby
 load 'operating.rb'
@@ -88,7 +117,7 @@ Press Ctrl-C to stop the contact. The contact ends before the next transmission.
 
 ~answer~ keeps calling if the other station repeats CQ before sending you a report. It stops if that station is working another station. It stops if that station calls CQ again after the report. It stops after four transmissions of the same message with no progress. It also stops after four missed slots in a row, or after eight missed slots.
 
-~answer~ accepts a CQ with no locator, such as ~CQ 9A60CBM~, and a directed CQ, such as ~CQ DX G4ABC IO91~. For FT4, assign an FT4 receiver and transmitter to ~@rx~ and ~@tx~. ~answer~ uses the length of the CQ slot. On-air results are in [[file:docs/on-air.org][on-air results]].
+~answer~ accepts a CQ with no locator, such as ~CQ 9A60CBM~, and a directed CQ, such as ~CQ DX G4ABC IO91~. In a session started with ~bin/jugo~, ~ft4~ switches to FT4. In a hand-built session, assign an FT4 receiver and transmitter to ~@rx~ and ~@tx~. ~answer~ uses the length of the CQ slot. On-air results are in [[file:docs/on-air.org][on-air results]].
 
 ~seek~ runs one CQ contact on ~@parity~ and returns when that contact ends. It does not start another CQ. Its last transmission is RR73. The other station sends 73. ~seek~ does not send 73. It uses the receiver's slot length, or 15 seconds. ~cq~, ~say~, ~report~, ~roger~, ~rr73~, and ~goodbye~ send one message on ~@parity~, then listen once.
 
