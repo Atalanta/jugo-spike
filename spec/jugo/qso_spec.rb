@@ -1,3 +1,5 @@
+Copy = Struct.new(:text, :snr)
+
 RSpec.describe Jugo::Qso do
   subject(:qso) { described_class.new(their_call: 'G4ABC', our_call: '2E0IHM', our_grid: 'IO90') }
 
@@ -18,5 +20,13 @@ RSpec.describe Jugo::Qso do
 
     expect(qso).to be_transmitting
     expect(qso.message).to eq('G4ABC 2E0IHM IO90')
+  end
+
+  it 'rogers their report with the signal to noise ratio of the copy' do
+    qso.sent
+    qso.heard([Copy.new('2E0IHM G4ABC -19', -8.2)])
+
+    expect(qso).to be_transmitting
+    expect(qso.message).to eq('G4ABC 2E0IHM R-08')
   end
 end
