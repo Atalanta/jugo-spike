@@ -50,6 +50,23 @@ RSpec.describe Jugo::Console do
 
     expect(sending.sent.first).to include(frequency: 1200, text: 'CQ 2E0IHM IO90')
   end
+
+  it 'sends the next CQ on the chosen parity' do
+    sending = RecordingTransmitter.new
+    console.instance_variable_set(:@tx, sending)
+    console.instance_variable_set(:@rx, QuietReceiver.new)
+    console.instance_variable_set(:@call, '2E0IHM')
+    console.instance_variable_set(:@grid, 'IO90')
+    console.instance_variable_set(:@frequency, 1500)
+    console.instance_variable_set(:@heard, {})
+
+    expect(console.odd).to eq(:odd)
+    console.cq
+    expect(console.even).to eq(:even)
+    console.cq
+
+    expect(sending.sent.map { |sent| sent[:parity] }).to eq(%i[odd even])
+  end
 end
 
 class RecordingTransmitter
