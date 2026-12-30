@@ -1,3 +1,6 @@
+require 'support/noisy_recording'
+require 'tmpdir'
+
 RSpec.describe Jugo::Ft8Library do
   subject(:library) { described_class.new(ENV.fetch('JUGO_FT8_LIB')) }
 
@@ -36,6 +39,26 @@ RSpec.describe Jugo::Ft8Library do
 
     it 'returns the time offset in seconds of each decode as a float' do
       expect(cq_r7iw[2]).to be_a(Float)
+    end
+
+    it 'returns the signal to noise ratio of each decode in dB as a float' do
+      expect(cq_r7iw[3]).to be_a(Float)
+    end
+
+    describe 'a recording of a known signal to noise ratio' do
+      let(:message_text) { 'CQ 2E0IHM IO90' }
+
+      [-18, -10, 0, 10].each do |snr|
+        it "estimates #{snr} dB in a 2500 Hz bandwidth within 1 dB" do
+          Dir.mktmpdir do |directory|
+            path = File.join(directory, 'noisy.wav')
+            NoisyRecording.write(text: message_text, frequency: 1503.7, snr: snr, path: path, seed: 1)
+            decode = library.decode_wav(path).find { |payload, _, _, _| payload == library.pack(message_text) }
+
+            expect(decode[3]).to be_within(1).of(snr)
+          end
+        end
+      end
     end
 
     it 'raises DecodeError for a recording that does not exist' do
