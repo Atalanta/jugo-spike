@@ -30,6 +30,20 @@ The three lines after the decode come from ~ft8_lib~ and are harmless. ~JUGO_FT8
 
 ~ls decodes.first~ lists the methods of a decode, and ~cd decodes.first.message~ makes the message the context of the session. ~cd decodes.first~ raises ~FrozenError~: ~Jugo::Decode~ is a frozen ~Data~ value, and Pry cannot open a binding on a frozen object.
 
+** Listening live
+
+On a Linux machine with a sound card, the dev shell provides ~arecord~. List the cards with ~arecord -l~, then give the receiver the device:
+
+#+begin_src ruby
+require 'jugo'
+receiver = Jugo::Receiver.new(audio_source: Jugo::AlsaAudioSource.new(device: 'plughw:1,0'))
+decodes = receiver.listen
+#+end_src
+
+~listen~ waits for the start of the next 15 second slot, records it, and returns the decodes. It then returns control, so call it again for the next slot. Each recording is a temporary file that is removed once it has been decoded.
+
+Use a ~plughw:~ device and not ~hw:~. The decoder needs 12 kHz mono 16 bit audio, and ~plughw:~ lets ALSA convert from whatever format the card provides, where ~hw:~ fails if the card cannot record that format itself.
+
 ** Running the specs
 
 #+begin_src sh
