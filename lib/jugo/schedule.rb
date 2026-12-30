@@ -38,6 +38,8 @@ module Jugo
     def receive
       reception = @receiver.listen(next_slot(@their_parity))
       @qso.heard(reception.decodes.map { |decode| Copy.new(text: decode.message.text, snr: decode.snr) })
+    rescue Receiver::MissedSlot
+      @qso.missed
     end
 
     def next_slot(parity)

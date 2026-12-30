@@ -28,6 +28,25 @@ RSpec.describe Jugo::Schedule do
     Struct.new(:message, :snr).new(Struct.new(:text).new(text), snr)
   end
 
+  it 'abandons missed receptions without listening on our parity' do
+    raising = RaisingReceiver.new(clock: clock)
+    missed = described_class.new(
+      qso: qso,
+      receiver: raising,
+      transmitter: transmitter,
+      clock: clock,
+      frequency: 1500,
+      their_slot: their_slot
+    )
+
+    result = missed.run
+
+    expect(result).to be_abandoned
+    expect(result).not_to be_completed
+    expect(raising.slots.map(&:parity)).to eq([:even, :even, :even, :even])
+    expect(transmitter.sent.map { |sent| sent[:slot].parity }).to eq([:odd])
+  end
+
   it 'completes the contact on the parity opposite the CQ' do
     result = schedule.run
 
@@ -47,6 +66,21 @@ RSpec.describe Jugo::Schedule do
       Time.utc(2019, 11, 11, 11, 2, 0),
       Time.utc(2019, 11, 11, 11, 2, 30)
     ])
+  end
+end
+
+class RaisingReceiver
+  attr_reader :slots
+
+  def initialize(clock:)
+    @clock = clock
+    @slots = []
+  end
+
+  def listen(slot)
+    @slots << slot
+    @clock.advance(slot.start - @clock.now)
+    raise Jugo::Receiver::MissedSlot
   end
 end
 
