@@ -29,6 +29,14 @@ RSpec.describe Jugo::AlsaAudioSource do
       )
     end
 
+    it 'records 7.1 seconds for a 7.5 second slot' do
+      source.capture(Jugo::Slot.new(start: Time.utc(2019, 11, 11, 11, 1, 22, 500_000), duration: 7.5)) { |_| }
+
+      expect(recorder_arguments[0...-1]).to eq(
+        %w[-q -D hw:1,0 -t wav -f S16_LE -r 12000 -c 1 --samples=85200]
+      )
+    end
+
     it 'uses the default device unless another is given' do
       described_class.new(recorder: recorder).capture(slot) { |_| }
 
