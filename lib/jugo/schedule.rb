@@ -3,6 +3,7 @@ require 'jugo/slot'
 module Jugo
   class Schedule
     Copy = Data.define(:text, :snr)
+    Step = Data.define(:action, :slot, :text, :texts)
 
     def initialize(qso:, receiver:, transmitter:, clock:, frequency:, their_slot:)
       @qso = qso
@@ -15,7 +16,8 @@ module Jugo
       @duration = their_slot.duration
     end
 
-    def run
+    def run(&reporter)
+      @reporter = reporter
       step until finished?
       @qso
     rescue Interrupt
@@ -34,17 +36,29 @@ module Jugo
     end
 
     def transmit
-      @transmitter.transmit(@qso.message, frequency: @frequency, slot: next_slot(@our_parity))
+      slot = next_slot(@our_parity)
+      text = @qso.message
+      @transmitter.transmit(text, frequency: @frequency, slot: slot)
       @qso.sent
+      report(action: :transmit, slot: slot, text: text)
     rescue Transmitter::MissedSlot
+      report(action: :missed, slot: slot)
       @qso.missed
     end
 
     def receive
-      reception = @receiver.listen(next_slot(@their_parity))
-      @qso.heard(reception.decodes.map { |decode| Copy.new(text: decode.message.text, snr: decode.snr) })
+      slot = next_slot(@their_parity)
+      reception = @receiver.listen(slot)
+      copies = reception.decodes.map { |decode| Copy.new(text: decode.message.text, snr: decode.snr) }
+      @qso.heard(copies)
+      report(action: :receive, slot: slot, texts: copies.map(&:text))
     rescue Receiver::MissedSlot
+      report(action: :missed, slot: slot)
       @qso.missed
+    end
+
+    def report(action:, slot:, text: nil, texts: nil)
+      @reporter&.call(Step.new(action: action, slot: slot, text: text, texts: texts))
     end
 
     def next_slot(parity)

@@ -28,6 +28,28 @@ RSpec.describe Jugo::Schedule do
     Struct.new(:message, :snr).new(Struct.new(:text).new(text), snr)
   end
 
+  it 'reports each slot, including a reply in which the station was not heard' do
+    reported = []
+    quiet_clock = FakeClock.new(Time.utc(2019, 11, 11, 11, 1, 22))
+    quiet = ScriptedReceiver.new(clock: quiet_clock, receptions: [])
+    described_class.new(
+      qso: Jugo::Qso.new(their_call: 'G4ABC', our_call: '2E0IHM', our_grid: 'IO90'),
+      receiver: quiet,
+      transmitter: ScriptedTransmitter.new(clock: quiet_clock),
+      clock: quiet_clock,
+      frequency: 1500,
+      their_slot: their_slot
+    ).run { |step| reported << step }
+
+    expect(reported.first.action).to eq(:transmit)
+    expect(reported.first.text).to eq('G4ABC 2E0IHM IO90')
+    expect(reported.first.slot.parity).to eq(:odd)
+
+    silence = reported.find { |step| step.action == :receive }
+    expect(silence.slot).to eq(quiet.slots.first)
+    expect(silence.texts).to eq([])
+  end
+
   it 'follows a 7.5 second CQ onto 7.5 second slots' do
     ft4_clock = FakeClock.new(Time.utc(2019, 11, 11, 11, 1, 22))
     raising = RaisingTransmitter.new(clock: ft4_clock)
@@ -77,12 +99,14 @@ RSpec.describe Jugo::Schedule do
       their_slot: their_slot
     )
 
-    result = missed.run
+    reported = []
+    result = missed.run { |step| reported << step }
 
     expect(result).to be_abandoned
     expect(result).not_to be_completed
     expect(raising.slots.map(&:parity)).to eq([:odd, :odd, :odd, :odd])
     expect(receiver.slots).to be_empty
+    expect(reported.map(&:action)).to eq([:missed, :missed, :missed, :missed])
   end
 
   it 'abandons missed receptions without listening on our parity' do
