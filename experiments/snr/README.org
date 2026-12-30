@@ -1,0 +1,59 @@
+* SNR measurement
+
+This directory records how Jugo's ~Decode#snr~ was chosen. ~run.sh~ regenerates every number below from the recordings shipped with ~ft8_lib~ and from synthetic signals made with ~Jugo::Encoder~.
+
+#+begin_src sh
+nix develop -c experiments/snr/run.sh /tmp/snr-work
+#+end_src
+
+The run takes about 40 seconds on 12 cores. It writes ~report.txt~ and three scatter plots into the work directory. Copies of the committed results are in ~results/~.
+
+** Result
+
+~Decode#snr~ is the power of the 79 transmitted tones divided by the noise power in a 2500 Hz bandwidth, in dB. The native decoder measures it from the waterfall:
+
+1. The signal power is the mean waterfall power in the tone bin of each of the 79 symbols.
+2. The noise power is the lower quartile of the per-bin median over time, taken over 43 bins around the signal. The window runs from 24 bins below to 31 bins above the lowest tone and omits 13 bins: the 8 tone bins and a guard of 2 below and 3 above.
+3. The estimate is 10 log10(signal / (1.62 × baseline) − 1), plus 10 log10(4.6875 / 2500) for the Hann noise bandwidth, plus 1.75 dB for the signal that the window misses.
+
+Two constants come from measurement. Neither is fitted to WSJT-X.
+
+- 1.62 (2.094 dB) is the ratio of the mean noise power to the lower quartile baseline. Pure noise recordings give 2.099 dB with a standard deviation of 0.165 dB over 17,760 measurements.
+- 1.75 dB is the signal loss. Signals at random frequencies and known SNR give 1.75 dB with a standard deviation of 0.35 dB. Theory predicts 1.74 dB for the time occupancy of a symbol in the window and 0.45 dB for scalloping, 2.19 dB in total. The measurement is 0.44 dB lower than the theory, and the difference is unexplained.
+
+** Accuracy on known signals
+
+Against signals with a known SNR in white Gaussian noise, the estimator has a bias below 0.1 dB and a standard deviation of 0.25 to 0.5 dB from -18 dB to +10 dB. ~ft8_lib~ decodes about half of the signals at -19 dB and 10 to 21 % at -20 dB. The bias rises to +0.6 dB at -20 dB, because the decoder keeps the signals whose noise realisation is favourable.
+
+The measured noise is the mean noise power, so the estimate subtracts the noise that the signal bins contain. Skipping the subtraction raises the estimate by 0.9 dB at -20 dB, by 0.5 dB at -17 dB, and by 0.2 dB at -12 dB.
+
+A signal 14 dB louder than the target, 50 Hz away, moves the estimate by at most 0.4 dB. Estimators that take the noise from the bins beside the signal read 2 to 4 dB lower in the same test. ~ft8_lib~ does not decode a target within 25 Hz of such a signal.
+
+** Disagreement with WSJT-X
+
+On the shipped recordings the estimate reads 10.65 dB above the WSJT-X value on average, with a standard deviation of 5.6 dB across 894 decodes. The recordings from the busy 20 m band read 12.0 dB above, and the two other sets read 7.3 dB above. The correlation is 0.85.
+
+The cause is unmeasured. Neither the mean difference nor the 5.6 dB spread is explained. Synthetic white noise does not show them, so a property of the real recordings produces them. One candidate is noise that varies across the audio passband, which the lower quartile baseline follows differently from WSJT-X. This investigation did not test that candidate and did not read the WSJT-X source.
+
+A fitted offset would bring the mean difference to zero. The difference is 7.3 dB for two recording sets and 12.0 dB for the third, so one offset would be wrong for some of them. ~snr~ keeps the physical definition, and a reader who wants the WSJT-X convention can subtract an offset.
+
+** Other estimators
+
+The investigation compared 19 estimators, listed with their results in ~results/report.txt~.
+
+- ~ft8_lib~'s sync score is not an SNR. On synthetic signals it runs from 11 dB at -16 dB to 16 dB at 0 dB and stays there up to +10 dB. Its correlation with WSJT-X is 0.31.
+- Noise taken from the signal's own tone bins saturates above 0 dB, because the signal leaks into the bins. This holds for the waterfall and for a direct per-symbol DFT.
+- The median of the bins beside the signal is accurate on white noise. The median probably sits 1.6 dB below the mean noise power, which would cancel the signal loss, but this was not tested separately. A strong neighbour at 50 Hz moves it by 2 dB.
+- Averaging the waterfall in dB instead of power adds a constant +0.9 dB. The waterfall stores 0.5 dB steps, which converts back to linear power with no measurable loss.
+
+** Time offset
+
+The investigation found one result outside its scope. ~time_offset~ is the symbol start plus 0.157 s, with a standard deviation of 0.038 s, measured against the WSJT-X ~dt~ plus 0.5 s. The main README still calls the time offset unvalidated.
+
+** Files
+
+- ~run.sh~ builds the probe, generates the signals, runs everything and writes the report.
+- ~probe.c~ decodes a recording with the production parameters and prints the measurements of every estimator.
+- ~signals.rb~ encodes the clean signals with ~Jugo::Encoder~.
+- ~synthesize.py~ adds Gaussian noise at known SNR, and mixes a target with a neighbouring signal.
+- ~lib.py~ and ~report.py~ hold the estimators, the matching to WSJT-X, and the tables and plots.

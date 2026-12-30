@@ -1,0 +1,147 @@
+
+Estimators against WSJT-X (real recordings) and against known SNR (synthetic)
+-----------------------------------------------------------------------------
+894 decodes matched to WSJT-X rows above the -24 dB floor; 365 of 1298 WSJT-X rows had no matching decode.
+Held-out error is the estimate plus a median offset fitted on the training set, minus WSJT-X. The synthetic columns use no fitting.
+
+                                         | real, unfitted      | real, held-out RMSE     | held-out half            | synthetic
+estimator                                |   bias     sd  corr |    half    b->o    o->b |   bias     sd    p95 <=2dB |   bias     sd
+A  score/2                               | +17.07   9.40  0.31 |    9.43    8.47    9.76 |  -0.96   9.39  19.00   21% | +18.06   6.61
+W1 wf, in-group bins                     |  -8.82   9.18  0.37 |    9.24    7.93    9.70 |  -0.63   9.22  18.37   16% |  -8.38   5.43
+W2 wf, tone+4 bin                        |  -7.24   9.17  0.37 |    9.27    7.92    9.65 |  -0.62   9.25  17.99   14% |  -7.81   5.24
+W3 wf, flank median                      |  +2.36   7.93  0.74 |    8.44    6.22    8.71 |  -0.21   8.44  16.57   18% |  -0.12   0.24
+W4 wf, dB mean, in-group                 |  -3.30   7.73  0.70 |    7.92    6.75    8.13 |  -0.26   7.92  15.91   20% |  -4.53   4.17
+W5 wf, dB mean, flank                    |  +1.58   7.57  0.77 |    7.95    5.97    8.35 |  +0.41   7.94  15.24   22% |  +0.90   0.22
+W6 wf, time-median, own                  |  -6.58   9.57  0.25 |    9.69    8.05   10.16 |  -0.97   9.64  18.72   16% |  -9.88   5.73
+W7 wf, time-median, flank                |  +3.88   8.11  0.73 |    8.60    7.21    9.15 |  -0.31   8.59  16.66   21% |  -1.54   0.30
+B1 wf, local baseline p25                |  +9.41   5.61  0.85 |    5.75    6.23    6.98 |  +1.04   5.66  12.17   32% |  -0.98   0.23
+B2 wf, local baseline p50                |  +4.75   6.57  0.81 |    6.89    5.76    7.79 |  +0.37   6.88  13.81   22% |  -1.47   0.20
+B3 wf, global baseline p10               | +14.99   6.20  0.84 |    5.97    9.80    8.16 |  +1.54   5.76  12.60   26% |  -0.46   0.17
+B4 wf, global baseline p25               | +11.54   5.82  0.85 |    5.79    7.71    7.37 |  +1.58   5.57  12.44   27% |  -0.97   0.15
+D1 dft, in-group bins                    | -10.45   8.25  0.55 |    8.17    7.55    9.09 |  -0.35   8.16  15.87   21% |  -8.14   5.69
+D2 dft, time-median, own                 |  -9.40   8.06  0.58 |    8.20    7.04    8.94 |  -0.95   8.14  16.79   19% |  -9.33   5.93
+D3 dft, time-median, flank               |  -5.24   6.29  0.80 |    6.58    5.05    7.11 |  -0.96   6.50  12.83   24% |  -1.85   1.53
+R1 refined, in-group bins                |  -5.35   6.64  0.74 |    6.79    5.58    7.71 |  -0.68   6.75  13.06   21% |  -1.54   1.81
+R2 refined, tone+4 bin                   |  -4.62   6.54  0.75 |    6.78    5.47    7.71 |  -0.69   6.74  12.60   19% |  -1.66   2.01
+R3 refined, time-med, own                |  -4.43   6.07  0.79 |    6.25    4.75    7.19 |  -0.56   6.22  12.22   24% |  -2.50   1.79
+R4 refined, time-med, flank              |  -3.79   6.06  0.83 |    6.32    4.93    6.91 |  -1.31   6.19  13.30   26% |  -0.48   0.66
+P  production (B1, measured constants)   | +10.65   5.61  0.85 |    5.76    6.24    6.98 |  +1.05   5.66  12.18   32% |  +0.26   0.23
+
+WSJT-X reports integers, which adds 0.29 dB of sd to any comparison.
+
+Held-out error by distance to the nearest other decode
+------------------------------------------------------
+W3 wf, flank median            0-50 Hz n= 32 bias  -3.5 sd 10.0 | 50-100 Hz n=267 bias  -2.7 sd  7.9 | 100-inf Hz n=154 bias  +4.7 sd  6.7
+B1 wf, local baseline p25      0-50 Hz n= 32 bias  +1.0 sd  4.2 | 50-100 Hz n=267 bias  +0.7 sd  5.5 | 100-inf Hz n=154 bias  +1.7 sd  6.0
+B3 wf, global baseline p10     0-50 Hz n= 32 bias  +1.8 sd  3.6 | 50-100 Hz n=267 bias  +2.3 sd  5.1 | 100-inf Hz n=154 bias  +0.2 sd  6.9
+R4 refined, time-med, flank    0-50 Hz n= 32 bias  -4.7 sd  7.4 | 50-100 Hz n=267 bias  -2.8 sd  6.0 | 100-inf Hz n=154 bias  +2.0 sd  4.5
+R1 refined, in-group bins      0-50 Hz n= 32 bias  -4.7 sd  7.8 | 50-100 Hz n=267 bias  -1.1 sd  6.6 | 100-inf Hz n=154 bias  +0.8 sd  6.4
+
+Held-out error by WSJT-X SNR
+----------------------------
+W3 wf, flank median            [-23,-12) bias  +4.0 sd  8.6 | [-12,-2) bias  -1.5 sd  8.7 | [-2,8) bias  -1.1 sd  7.5 | [8,21) bias  -0.6 sd  7.3
+B1 wf, local baseline p25      [-23,-12) bias  +5.0 sd  6.5 | [-12,-2) bias  -0.1 sd  5.4 | [-2,8) bias  -0.1 sd  4.0 | [8,21) bias  +0.9 sd  5.5
+B3 wf, global baseline p10     [-23,-12) bias  +4.5 sd  6.7 | [-12,-2) bias  +0.6 sd  5.8 | [-2,8) bias  +0.4 sd  4.3 | [8,21) bias  +2.4 sd  5.3
+R4 refined, time-med, flank    [-23,-12) bias  +1.2 sd  6.6 | [-12,-2) bias  -1.6 sd  6.5 | [-2,8) bias  -1.5 sd  5.7 | [8,21) bias  -3.6 sd  4.1
+
+Lower-quartile baseline against the true noise power (noise-only recordings)
+----------------------------------------------------------------------------
+17760 measurements: mean -2.099 dB, sd 0.165 dB, median -2.132 dB
+  freq_offset [  0, 24): n=  960 mean -2.071 sd 0.226
+  freq_offset [ 24, 60): n= 1440 mean -2.094 sd 0.165
+  freq_offset [ 60,360): n=12000 mean -2.102 sd 0.158
+  freq_offset [360,400): n= 1920 mean -2.098 sd 0.151
+  freq_offset [400,450): n= 1440 mean -2.097 sd 0.182
+  median over time alone would sit -1.592 dB below the mean for exponential power
+
+Noise subtraction and decode threshold (production estimator, grid frequencies)
+-------------------------------------------------------------------------------
+  SNR   sent decoded | subtracting 1: bias sd     | not subtracting: bias sd   | S/N <= 1
+  -20     80     21% |  +0.67   0.36              |  +1.61   0.29                | 0
+  -19     80     52% |  +0.40   0.34              |  +1.20   0.28                | 0
+  -18     80     95% |  +0.33   0.38              |  +0.99   0.32                | 0
+  -17     80    100% |  +0.29   0.35              |  +0.83   0.31                | 0
+  -16     80    100% |  +0.24   0.34              |  +0.67   0.31                | 0
+  -15     80    100% |  +0.25   0.27              |  +0.60   0.25                | 0
+  -14     80    100% |  +0.22   0.30              |  +0.51   0.28                | 0
+  -13     80    100% |  +0.28   0.26              |  +0.50   0.25                | 0
+  -12     80    100% |  +0.30   0.27              |  +0.47   0.26                | 0
+  -10      -       - |  +0.27   0.23              |  +0.39   0.22                | 0
+   -8      -       - |  +0.26   0.25              |  +0.33   0.25                | 0
+   -6      -       - |  +0.30   0.11              |  +0.34   0.11                | 0
+   -4      -       - |  +0.27   0.19              |  +0.30   0.19                | 0
+   -2      -       - |  +0.21   0.19              |  +0.23   0.19                | 0
+   +0      -       - |  +0.31   0.21              |  +0.32   0.21                | 0
+   +2      -       - |  +0.23   0.17              |  +0.23   0.17                | 0
+   +4      -       - |  +0.20   0.23              |  +0.21   0.23                | 0
+   +6      -       - |  +0.30   0.25              |  +0.31   0.25                | 0
+   +8      -       - |  +0.25   0.22              |  +0.26   0.22                | 0
+  +10      -       - |  +0.24   0.25              |  +0.24   0.25                | 0
+
+Signal loss in the Hann window (random frequencies, SNR >= -14 dB)
+------------------------------------------------------------------
+theory: time occupancy -1.74 dB; Hann scalloping -1.42 dB at half a bin, -0.45 dB averaged over a bin
+measured loss with the signal at random frequencies: 1.75 dB (sd 0.35 dB, n=1000)
+  distance from the nearest 3.125 Hz bin centre [0.0,0.1) bins: n=200 loss 1.48 dB
+  distance from the nearest 3.125 Hz bin centre [0.1,0.2) bins: n=250 loss 1.54 dB
+  distance from the nearest 3.125 Hz bin centre [0.2,0.3) bins: n=200 loss 1.74 dB
+  distance from the nearest 3.125 Hz bin centre [0.3,0.4) bins: n=150 loss 1.90 dB
+  distance from the nearest 3.125 Hz bin centre [0.4,0.5) bins: n=200 loss 2.17 dB
+
+Production estimator, errors in dB by true SNR (constants as committed):
+  SNR     n   bias     sd  decoded
+  -20     4  +0.57   0.31      10%
+  -19    19  +0.12   0.36      48%
+  -18    32  +0.07   0.46      80%
+  -17    39  -0.00   0.39      98%
+  -16    40  +0.00   0.33     100%
+  -15    40  -0.03   0.38     100%
+  -14    40  +0.01   0.38     100%
+  -13    40  +0.02   0.50     100%
+  -12    40  +0.07   0.38     100%
+  -11    40  +0.04   0.39     100%
+  -10    40  +0.01   0.30     100%
+   -9    40  +0.03   0.33     100%
+   -8    40  -0.01   0.41     100%
+   -7    40  +0.01   0.32     100%
+   -6    40  -0.04   0.35     100%
+   -5    40  -0.04   0.37     100%
+   -4    40  -0.00   0.31     100%
+   -3    40  +0.03   0.30     100%
+   -2    40  +0.00   0.40     100%
+   -1    40  +0.04   0.28     100%
+   +0    40  +0.00   0.35     100%
+   +1    40  +0.02   0.31     100%
+   +2    40  -0.03   0.31     100%
+   +3    40  -0.02   0.39     100%
+   +4    40  -0.03   0.34     100%
+   +5    40  +0.04   0.25     100%
+   +6    40  -0.04   0.28     100%
+   +7    40  -0.00   0.27     100%
+   +8    40  -0.04   0.32     100%
+   +9    40  -0.01   0.34     100%
+  +10    40  -0.02   0.31     100%
+
+A loud neighbour (+6 dB) beside a target at -8 dB
+-------------------------------------------------
+offset     n       A      W1      W3      W7      B1      B3      R1      R4       P   (error in dB, unfitted)
+none       1   +22.5    -4.0    -0.3    -1.5    -1.0    -0.5    -0.4    +0.0    +0.3
+-200.0     4   +22.9    -4.2    -0.0    -1.5    -0.9    -0.4    -0.9    -0.2    +0.3
+-100.0     4   +22.6    -4.2    -1.6    -1.9    -1.3    -0.3    -1.1    -1.4    -0.1
+-50.0      4   +23.9    -5.0    -2.4    -2.1    -1.2    -0.5    -4.6    -3.2    +0.0
+-25.0      0  (target not decoded)
+-12.5      0  (target not decoded)
++12.5      0  (target not decoded)
++25.0      0  (target not decoded)
++50.0      4   +22.6    -5.9    -2.3    -2.3    -1.2    -0.6    -3.7    -2.0    +0.1
++100.0     4   +23.1    -4.1    -1.7    -1.9    -0.9    -0.4    -0.8    -1.3    +0.3
++200.0     4   +23.0    -4.2    -0.2    -1.8    -1.1    -0.5    -0.8    -0.5    +0.1
+
+Production estimator against WSJT-X, no fitting
+-----------------------------------------------
+all recordings: n=894 bias +10.65 dB, sd 5.61 dB, median +10.35 dB
+  20m_busy  n=638 bias +12.01 dB, sd 5.44 dB
+  191111    n= 69 bias +7.27 dB, sd 4.84 dB
+  websdr    n=187 bias +7.28 dB, sd 4.34 dB
+
+Time offset (a separate finding): decode time_offset minus (WSJT-X dt + 0.5 s): mean 0.157 s, sd 0.038 s
