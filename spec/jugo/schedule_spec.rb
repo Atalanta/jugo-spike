@@ -28,6 +28,45 @@ RSpec.describe Jugo::Schedule do
     Struct.new(:message, :snr).new(Struct.new(:text).new(text), snr)
   end
 
+  it 'transmits CQ on the selected even parity' do
+    cq_clock = FakeClock.new(Time.utc(2019, 11, 11, 11, 1, 22))
+    sending = ScriptedTransmitter.new(clock: cq_clock)
+    described_class.new(
+      qso: Jugo::Qso.calling(our_call: '2E0IHM', our_grid: 'IO90'),
+      receiver: ScriptedReceiver.new(clock: cq_clock, receptions: []),
+      transmitter: sending,
+      clock: cq_clock,
+      frequency: 1500,
+      parity: :even,
+      duration: 15
+    ).run
+
+    expect(sending.sent.first).to include(text: 'CQ 2E0IHM IO90')
+    expect(sending.sent.first[:slot].start).to eq(Time.utc(2019, 11, 11, 11, 1, 30))
+    expect(sending.sent.first[:slot].parity).to eq(:even)
+  end
+
+  it 'repeats CQ four times when nobody answers, then stops' do
+    cq_clock = FakeClock.new(Time.utc(2019, 11, 11, 11, 1, 22))
+    sending = ScriptedTransmitter.new(clock: cq_clock)
+    hearing = ScriptedReceiver.new(clock: cq_clock, receptions: [])
+    result = described_class.new(
+      qso: Jugo::Qso.calling(our_call: '2E0IHM', our_grid: 'IO90'),
+      receiver: hearing,
+      transmitter: sending,
+      clock: cq_clock,
+      frequency: 1500,
+      parity: :odd,
+      duration: 15
+    ).run
+
+    expect(sending.sent.map { |sent| sent[:text] }).to eq(['CQ 2E0IHM IO90'] * 4)
+    expect(sending.sent.map { |sent| sent[:slot].parity }.uniq).to eq([:odd])
+    expect(hearing.slots.map(&:parity).uniq).to eq([:even])
+    expect(result).to be_abandoned
+    expect(result).not_to be_completed
+  end
+
   it 'reports each slot, including a reply in which the station was not heard' do
     reported = []
     quiet_clock = FakeClock.new(Time.utc(2019, 11, 11, 11, 1, 22))

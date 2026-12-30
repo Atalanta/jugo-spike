@@ -5,15 +5,23 @@ module Jugo
     Copy = Data.define(:text, :snr)
     Step = Data.define(:action, :slot, :text, :texts)
 
-    def initialize(qso:, receiver:, transmitter:, clock:, frequency:, their_slot:)
+    def initialize(qso:, receiver:, transmitter:, clock:, frequency:, their_slot: nil, parity: nil, duration: nil)
+      raise ArgumentError, 'pass a slot or a parity' if their_slot.nil? && parity.nil?
+
       @qso = qso
       @receiver = receiver
       @transmitter = transmitter
       @clock = clock
       @frequency = frequency
-      @their_parity = their_slot.parity
-      @our_parity = their_slot.next.parity
-      @duration = their_slot.duration
+      if their_slot
+        @their_parity = their_slot.parity
+        @our_parity = their_slot.next.parity
+        @duration = their_slot.duration
+      else
+        @our_parity = parity
+        @their_parity = parity == :even ? :odd : :even
+        @duration = duration
+      end
     end
 
     def run(&reporter)
