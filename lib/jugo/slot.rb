@@ -1,17 +1,22 @@
 module Jugo
-  class Slot < Data.define(:start)
+  class Slot < Data.define(:start, :duration)
     DURATION = 15
     PARITIES = %i[even odd].freeze
 
-    def self.following(time, parity: nil)
+    def self.following(time, parity: nil, duration: DURATION)
       raise ArgumentError, "parity must be one of #{PARITIES.inspect}, got #{parity.inspect}" unless parity.nil? || PARITIES.include?(parity)
 
-      slot = new(start: Time.at((time.to_i / DURATION + 1) * DURATION).utc)
+      index = (time.to_r / duration).floor + 1
+      slot = new(start: Time.at(index * duration.to_r).utc, duration: duration)
       parity.nil? || slot.parity == parity ? slot : slot.next
     end
 
+    def initialize(start:, duration: DURATION)
+      super
+    end
+
     def parity
-      (start.to_i / DURATION).even? ? :even : :odd
+      (start.to_r / duration).floor.even? ? :even : :odd
     end
 
     def even?
@@ -23,7 +28,7 @@ module Jugo
     end
 
     def next
-      self.class.new(start: start + DURATION)
+      self.class.new(start: start + duration, duration: duration)
     end
   end
 end
