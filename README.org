@@ -82,7 +82,7 @@ load 'operating.rb'
 
 ~operating.rb~ sets ~@call~, ~@grid~, and ~@frequency~. ~@frequency~ is the transmit audio frequency in Hz.
 
-~cqs~ listens to one slot and prints each CQ with a number, its parity, and its audio frequency. ~answer(1)~ calls station 1 from that list. It transmits on the parity opposite that CQ, at ~@frequency~. It sends your grid, then ~R~ and the SNR of their decode, then 73 once. It prints each slot as it happens. The last line is ~Completed with CALL~, ~Abandoned CALL~, or ~Terminated CALL~.
+~cqs~ listens to one slot and prints each CQ with a number, its parity, and its audio frequency. ~answer(1)~ calls station 1 from that list. It transmits on the parity opposite that CQ, at ~@frequency~. It sends your grid, then ~R~ and the SNR of their decode, then 73 once. It prints each slot as it happens. A message that names us or the other station is its own line, and our call is marked. Other decodes stay on ~@trace~. A phase change is printed when the contact moves, for example from calling to reporting. The last line is ~Completed with CALL~, ~Abandoned CALL~, or ~Terminated CALL~.
 
 Press Ctrl-C to stop the contact. The contact ends before the next transmission.
 

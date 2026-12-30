@@ -66,6 +66,9 @@ def answer(number)
   @station = station
   @parity = decode.slot.next.parity
   qso = Jugo::Qso.new(their_call: station, our_call: @call, our_grid: @grid)
+  transcript = Jugo::Transcript.new(@call, station)
+  @trace = []
+  phase = qso.phase
   result = Jugo::Schedule.new(
     qso: qso,
     receiver: @rx,
@@ -73,7 +76,14 @@ def answer(number)
     clock: clock,
     frequency: @frequency,
     their_slot: decode.slot
-  ).run { |step| puts step_line(step) }
+  ).run do |step|
+    @trace << step
+    transcript.lines(step).each { |line| puts line }
+    next if qso.phase == phase
+
+    puts qso.phase
+    phase = qso.phase
+  end
 
   puts contact_line(result, station)
   nil
@@ -81,19 +91,6 @@ end
 
 def clock
   @clock ||= Jugo::Clock.new
-end
-
-def step_line(step)
-  when_ = step.slot.start.utc.strftime('%H:%M:%S.%L')
-  case step.action
-  when :transmit
-    "TX #{step.slot.parity} #{when_} #{step.text}"
-  when :receive
-    heard = step.texts.empty? ? '(nothing from the station)' : step.texts.join(', ')
-    "RX #{step.slot.parity} #{when_} #{heard}"
-  else
-    "missed #{step.slot.parity} #{when_}"
-  end
 end
 
 def contact_line(result, station)

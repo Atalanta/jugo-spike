@@ -1,3 +1,4 @@
+require 'stringio'
 require 'support/fake_clock'
 
 RSpec.describe 'answering from the operator' do
@@ -44,6 +45,26 @@ RSpec.describe 'answering from the operator' do
     ])
 
     expect { operator.answer(1) }.to raise_error('Select a CQ')
+  end
+
+  it 'prints the reply on its own line and keeps other stations out of that transcript' do
+    operator.instance_variable_set(:@rx, OperatorReceiver.new(clock: clock, receptions: [
+      [operator_copy('M0XXX G4ZZZ -05', -4.0), operator_copy('2E0IHM 9A60CBM -12', -8.2)],
+      [operator_copy('2E0IHM 9A60CBM RR73', -6.0)]
+    ]))
+    output = StringIO.new
+    original = $stdout
+    $stdout = output
+    operator.answer(1)
+    text = output.string
+
+    expect(text).to include('RX even 11:02:00.000 *2E0IHM* 9A60CBM -12')
+    expect(text).not_to include('M0XXX G4ZZZ')
+    expect(text).to include('reporting')
+    expect(text).to include('Completed with 9A60CBM')
+    expect(operator.instance_variable_get(:@trace).flat_map { |step| step.texts || [] }).to include('M0XXX G4ZZZ -05')
+  ensure
+    $stdout = original
   end
 
   it 'runs the contact for a CQ with no locator' do
