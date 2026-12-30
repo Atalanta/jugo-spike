@@ -1,5 +1,6 @@
 require 'jugo/alsa_audio_source'
 require 'jugo/clock'
+require 'jugo/encoder'
 require 'jugo/ft8_library'
 require 'jugo/message'
 require 'jugo/decode'
