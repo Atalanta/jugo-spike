@@ -37,6 +37,38 @@ RSpec.describe Jugo::Decoder do
     expect(decodes.map(&:message)).to all(be_a(Jugo::Message))
   end
 
+  describe 'in FT4 mode' do
+    subject(:decodes) { described_class.new(mode: :ft4).decode(recording) }
+
+    let(:recording) { File.expand_path('../fixtures/ft4/reply_800hz_snr-14.wav', __dir__) }
+
+    it 'decodes the message that WSJT-X decoded from the FT4 recording' do
+      expect(decodes.map { |decode| decode.message.text }).to eq(['G4ABC 2E0IHM -12'])
+    end
+
+    it 'places the message within 3 Hz of the frequency WSJT-X reported' do
+      expect(decodes.first.frequency).to be_within(3).of(800)
+    end
+
+    it 'estimates an SNR as a float' do
+      expect(decodes.first.snr).to be_a(Float)
+    end
+
+    it 'leaves the slot of the decode unknown' do
+      expect(decodes.map(&:slot)).to all(be_nil)
+    end
+
+    it 'raises DecodeError for a 15 second FT8 recording, which is longer than a slot' do
+      ft8_recording = File.join(ENV.fetch('JUGO_FT8_TEST_WAVS'), '191111_110130.wav')
+
+      expect { described_class.new(mode: :ft4).decode(ft8_recording) }.to raise_error(Jugo::Decoder::DecodeError)
+    end
+
+    it 'rejects a mode that is neither ft8 nor ft4' do
+      expect { described_class.new(mode: :ft2) }.to raise_error(ArgumentError, /ft8, ft4/)
+    end
+  end
+
   describe 'a recording without signals' do
     let(:silence) do
       rate = 12_000
