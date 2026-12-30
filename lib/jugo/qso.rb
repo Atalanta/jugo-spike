@@ -17,6 +17,8 @@ module Jugo
       @signal = nil
       @report_sent = false
       @signing = false
+      @confirming = false
+      @signal_sent = false
       @completed = false
       @terminated = false
       @abandoned = false
@@ -27,6 +29,7 @@ module Jugo
 
     def message
       return "#{@their_call} #{@our_call} 73" if @signing
+      return "#{@their_call} #{@our_call} RR73" if @confirming
       return "#{@their_call} #{@our_call} R#{format('%+03d', @report.round)}" if @report
       return "#{@their_call} #{@our_call} #{format('%+03d', @signal.round)}" if @signal
       return "CQ #{@our_call} #{@our_grid}" if @their_call.nil?
@@ -58,7 +61,7 @@ module Jugo
       return :completed if completed?
       return :abandoned if abandoned?
       return :terminated if terminated?
-      return :signing if @signing
+      return :signing if @signing || @confirming
       return :reporting if @report || @signal
 
       :calling
@@ -68,6 +71,7 @@ module Jugo
       @consecutive_misses = 0
       @transmissions += 1 unless @signing
       @report_sent = true if @report && !@signing
+      @signal_sent = true if @signal && !@confirming && !@signing
       @completed = true if @signing
       @listening = !@completed
     end
@@ -96,6 +100,9 @@ module Jugo
         @abandoned = true
       elsif established? && copies.any? { |copy| their_cq?(copy) }
         @abandoned = true
+      elsif @signal_sent && copies.any? { |copy| roger_from_them?(copy) }
+        @confirming = true
+        @transmissions = 0
       elsif copies.any? { |copy| acknowledgement_from_them?(copy) }
         @report_sent ? @signing = true : @terminated = true
       elsif (report = copies.find { |copy| report_from_them?(copy) })
@@ -111,6 +118,10 @@ module Jugo
 
     def report_from_them?(copy)
       addressed?(copy) && payload_of(copy)&.match?(/\A[+-]\d{2}\z/)
+    end
+
+    def roger_from_them?(copy)
+      addressed?(copy) && payload_of(copy)&.match?(/\AR[+-]\d{2}\z/)
     end
 
     def acknowledgement_from_them?(copy)

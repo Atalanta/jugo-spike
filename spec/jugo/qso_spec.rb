@@ -25,6 +25,16 @@ RSpec.describe Jugo::Qso do
     expect(calling).to be_transmitting
   end
 
+  it 'sends RR73 when they roger our report' do
+    calling = described_class.calling(our_call: '2E0IHM', our_grid: 'IO90')
+    calling.sent
+    calling.heard([Copy.new('2E0IHM G4ABC IO91', -8.2)])
+    calling.sent
+    calling.heard([Copy.new('2E0IHM G4ABC R-05', -7.0)])
+
+    expect(calling.message).to eq('G4ABC 2E0IHM RR73')
+  end
+
   it 'answers a station that sends no locator' do
     calling = described_class.calling(our_call: '2E0IHM', our_grid: 'IO90')
     calling.sent
