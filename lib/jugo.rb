@@ -1,1 +1,1 @@
-require "jugo/message"
+require 'jugo/message'
