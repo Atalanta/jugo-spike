@@ -91,7 +91,7 @@ module Jugo
     end
 
     def acknowledgement_from_them?(copy)
-      addressed?(copy) && %w[RR73 73].include?(payload_of(copy))
+      addressed?(copy) && %w[RR73 RRR 73].include?(payload_of(copy))
     end
 
     def finished?
