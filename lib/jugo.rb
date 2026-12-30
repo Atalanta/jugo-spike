@@ -1,4 +1,5 @@
 require 'jugo/alsa_audio_sink'
+require 'jugo/capture_cards'
 require 'jugo/console'
 require 'jugo/alsa_audio_source'
 require 'jugo/clock'
