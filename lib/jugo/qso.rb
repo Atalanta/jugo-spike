@@ -4,10 +4,23 @@ module Jugo
       @their_call = their_call
       @our_call = our_call
       @our_grid = our_grid
+      @listening = false
     end
 
     def message
       "#{@their_call} #{@our_call} #{@our_grid}"
+    end
+
+    def transmitting?
+      !listening?
+    end
+
+    def listening?
+      @listening
+    end
+
+    def sent
+      @listening = true
     end
   end
 end

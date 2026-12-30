@@ -4,4 +4,11 @@ RSpec.describe Jugo::Qso do
   it 'calls the station with our grid' do
     expect(qso.message).to eq('G4ABC 2E0IHM IO90')
   end
+
+  it 'listens for a reply after the call is sent' do
+    qso.sent
+
+    expect(qso).to be_listening
+    expect(qso).not_to be_transmitting
+  end
 end
