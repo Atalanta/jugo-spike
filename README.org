@@ -71,7 +71,7 @@ A recording decodes the same way. This session ran in the repository root, on a 
 
 Known limits of FT4 reception:
 
-- Live FT4 reception is unverified on hardware. The decoder is verified on three recordings from the WSJT-X simulator, each with one signal in white noise. Only those recordings have been tested; none is an on-air FT4 signal.
+- Live FT4 reception is verified once, on 20 m with a SignaLink and a mismatched 17 m dipole on a Fedora laptop. One listen decoded five stations in a single slot. The slot was odd, starting at 15:17:37.5 UTC. The decodes were not compared with WSJT-X, and the other tests use three recordings from the WSJT-X simulator, each with one signal in white noise.
 - The SNR uses the FT8 constants. On the three simulator recordings it reads 0.6 to 1.6 dB above the simulator setting. The FT4 estimator is otherwise uncalibrated.
 - The meaning of ~time_offset~ for FT4 is unvalidated.
 - The FT4 slot parity counts 7.5 second slots from :00, as FT8 does. It is unchecked against the even and odd setting in WSJT-X.
