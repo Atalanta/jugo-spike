@@ -12,10 +12,18 @@ module Jugo
     end
 
     def lines(step)
-      return [] unless step.action == :receive
-      return [heading(step, '(silence)')] if step.texts.empty?
+      case step.action
+      when :transmit
+        [line(step, 'TX', marked(step.text))]
+      when :missed
+        [line(step, 'missed')]
+      when :receive
+        return [line(step, 'RX', '(silence)')] if step.texts.empty?
 
-      relevant(step).map { |text| heading(step, marked(text)) }
+        relevant(step).map { |text| line(step, 'RX', marked(text)) }
+      else
+        []
+      end
     end
 
     private
@@ -28,8 +36,9 @@ module Jugo
       text.sub(@our_call, "*#{@our_call}*")
     end
 
-    def heading(step, body)
-      "RX #{step.slot.parity} #{step.slot.start.utc.strftime('%H:%M:%S.%L')} #{body}"
+    def line(step, label, body = nil)
+      clock = step.slot.start.utc.strftime('%H:%M:%S.%L')
+      [label, step.slot.parity, clock, body].compact.join(' ')
     end
   end
 end

@@ -16,6 +16,27 @@ RSpec.describe Jugo::Transcript do
     expect(step.texts).to eq(['M0XXX G4ZZZ -05', '2E0IHM G4ABC -11'])
   end
 
+  it 'names a missed slot' do
+    missed = Jugo::Schedule::Step.new(action: :missed, slot: slot, text: nil, texts: nil)
+
+    expect(described_class.lines(missed, our_call: '2E0IHM', their_call: 'G4ABC')).to eq(
+      ['missed even 11:02:00.000']
+    )
+  end
+
+  it 'prints our transmission' do
+    sent = Jugo::Schedule::Step.new(
+      action: :transmit,
+      slot: Jugo::Slot.new(start: Time.utc(2019, 11, 11, 11, 1, 45)),
+      text: 'G4ABC 2E0IHM IO90',
+      texts: nil
+    )
+
+    expect(described_class.lines(sent, our_call: '2E0IHM', their_call: 'G4ABC')).to eq(
+      ['TX odd 11:01:45.000 G4ABC *2E0IHM* IO90']
+    )
+  end
+
   it 'names a silent slot' do
     silent = Jugo::Schedule::Step.new(action: :receive, slot: slot, text: nil, texts: [])
 
