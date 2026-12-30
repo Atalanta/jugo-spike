@@ -33,6 +33,8 @@ module Jugo
     def transmit
       @transmitter.transmit(@qso.message, frequency: @frequency, slot: next_slot(@our_parity))
       @qso.sent
+    rescue Transmitter::MissedSlot
+      @qso.missed
     end
 
     def receive
