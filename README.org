@@ -4,7 +4,7 @@ Jugo provides a Ruby interface to FT8, listening for radio transmissions and ret
 
 ** Listening live
 
-Live reception is awaiting validation on hardware.
+Live reception has been verified on a Linux laptop with an ALSA sound card.
 
 On a Linux machine with a sound card, the dev shell provides ~arecord~. List the cards with ~arecord -l~, then give the receiver the device:
 
