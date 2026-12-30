@@ -1,0 +1,15 @@
+#!/usr/bin/env ruby
+$LOAD_PATH.unshift File.expand_path('../lib', __dir__)
+require 'jugo'
+require 'pry'
+require 'socket'
+
+host = ENV.fetch('JUGO_HOST', Socket.gethostname)
+directory = ENV.fetch('JUGO_PROFILES', File.expand_path('../config', __dir__))
+profile = Jugo::Profile.for_host(host, directory: directory)
+
+include Jugo::Console
+boot(profile)
+Pry.commands.alias_command 'pry-help', 'help'
+Pry.commands.delete 'help'
+Pry.start
