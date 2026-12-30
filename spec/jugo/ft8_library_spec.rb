@@ -61,6 +61,48 @@ RSpec.describe Jugo::Ft8Library do
       end
     end
 
+    describe 'FT4 recordings made by the WSJT-X simulator' do
+      let(:fixtures) { File.expand_path('../fixtures/ft4', __dir__) }
+      let(:expected) do
+        {
+          'cq_1500hz_snr-08.wav' => ['CQ 2E0IHM IO90', 1500, -8],
+          'reply_800hz_snr-14.wav' => ['G4ABC 2E0IHM -12', 800, -14],
+          'rr73_2200hz_snr+00.wav' => ['G4ABC 2E0IHM RR73', 2200, 0]
+        }
+      end
+
+      it 'decodes the message that WSJT-X decoded from each recording' do
+        texts = expected.keys.map do |name|
+          library.decode_wav(File.join(fixtures, name), protocol: :ft4).map { |payload, *| library.unpack(payload) }
+        end
+
+        expect(texts).to eq(expected.values.map { |text, _, _| [text] })
+      end
+
+      it 'places each message within 3 Hz of the frequency WSJT-X reported' do
+        frequencies = expected.keys.map { |name| library.decode_wav(File.join(fixtures, name), protocol: :ft4).first[1] }
+
+        expect(frequencies.zip(expected.values.map { |_, frequency, _| frequency }))
+          .to all(satisfy { |actual, reported| (actual - reported).abs <= 3 })
+      end
+
+      it 'estimates an SNR within 3 dB of the simulator setting' do
+        snrs = expected.keys.map { |name| library.decode_wav(File.join(fixtures, name), protocol: :ft4).first[3] }
+
+        expect(snrs.zip(expected.values.map { |_, _, snr| snr }))
+          .to all(satisfy { |actual, nominal| (actual - nominal).abs <= 3 })
+      end
+
+      it 'finds nothing in an FT4 recording when decoding FT8, the default' do
+        expect(library.decode_wav(File.join(fixtures, 'cq_1500hz_snr-08.wav'))).to eq([])
+      end
+
+      it 'rejects a protocol that is neither ft8 nor ft4' do
+        expect { library.decode_wav(File.join(fixtures, 'cq_1500hz_snr-08.wav'), protocol: :ft2) }
+          .to raise_error(ArgumentError, /ft8, ft4/)
+      end
+    end
+
     it 'raises DecodeError for a recording that does not exist' do
       expect { library.decode_wav('/nonexistent.wav') }
         .to raise_error(Jugo::Ft8Library::DecodeError)
