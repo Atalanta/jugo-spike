@@ -4,6 +4,10 @@ module Jugo
     CONSECUTIVE_MISSES = 4
     MISSED_BOUNDARIES = 8
 
+    def self.calling(our_call:, our_grid:)
+      new(their_call: nil, our_call: our_call, our_grid: our_grid)
+    end
+
     def initialize(their_call:, our_call:, our_grid:)
       @their_call = their_call
       @our_call = our_call
@@ -23,6 +27,7 @@ module Jugo
     def message
       return "#{@their_call} #{@our_call} 73" if @signing
       return "#{@their_call} #{@our_call} R#{format('%+03d', @report.round)}" if @report
+      return "CQ #{@our_call} #{@our_grid}" if @their_call.nil?
 
       "#{@their_call} #{@our_call} #{@our_grid}"
     end

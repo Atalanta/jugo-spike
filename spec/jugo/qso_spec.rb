@@ -7,6 +7,12 @@ RSpec.describe Jugo::Qso do
     expect(qso.message).to eq('G4ABC 2E0IHM IO90')
   end
 
+  it 'calls CQ with our grid' do
+    calling = described_class.calling(our_call: '2E0IHM', our_grid: 'IO90')
+
+    expect(calling.message).to eq('CQ 2E0IHM IO90')
+  end
+
   it 'names calling until their report, then reporting' do
     expect(qso.phase).to eq(:calling)
     qso.sent
