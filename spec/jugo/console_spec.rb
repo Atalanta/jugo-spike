@@ -100,6 +100,27 @@ RSpec.describe Jugo::Console do
 
     expect(console.heard.fetch('G4ABC')).to eq(decode)
   end
+
+  it 'lists the operating commands' do
+    expect(console.help).to eq(<<~COMMANDS.chomp)
+      ft4      switch to FT4
+      ft8      switch to FT8
+      freq     set the transmit audio frequency
+      even     transmit on even slots
+      odd      transmit on odd slots
+      status   show the station, mode, parity and audio frequency
+      heard    stations from the last listen
+      cqs      listen and list CQ calls
+      answer   answer one numbered CQ
+      seek     call CQ and work one reply
+      cq       send one CQ
+      report   send one signal report
+      roger    send one roger report
+      rr73     send RR73
+      goodbye  send 73
+      help     list these commands
+    COMMANDS
+  end
 end
 
 class RecordingTransmitter
