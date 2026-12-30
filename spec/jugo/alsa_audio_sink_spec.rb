@@ -27,14 +27,12 @@ RSpec.describe Jugo::AlsaAudioSink do
       expect(player_arguments).to eq(['-q', '-D', 'plughw:0,0', recording])
     end
 
-    it 'uses the default device unless another is given' do
-      described_class.new(player: player).play(recording)
-
-      expect(player_arguments).to include('default')
+    it 'requires a device, so that a transmission never goes to the system default by accident' do
+      expect { described_class.new(player: player) }.to raise_error(ArgumentError)
     end
 
     it 'returns only when the player has finished' do
-      slow = described_class.new(player: write_player("sleep 0.3\ntouch #{finished_file}"))
+      slow = described_class.new(device: 'plughw:0,0', player: write_player("sleep 0.3\ntouch #{finished_file}"))
 
       slow.play(recording)
 
@@ -42,13 +40,13 @@ RSpec.describe Jugo::AlsaAudioSink do
     end
 
     it 'raises PlaybackError when the player fails' do
-      failing = described_class.new(player: write_player('exit 1'))
+      failing = described_class.new(device: 'plughw:0,0', player: write_player('exit 1'))
 
       expect { failing.play(recording) }.to raise_error(Jugo::AlsaAudioSink::PlaybackError)
     end
 
     it 'raises PlaybackError when the player cannot be run' do
-      missing = described_class.new(player: File.join(workspace, 'no-such-player'))
+      missing = described_class.new(device: 'plughw:0,0', player: File.join(workspace, 'no-such-player'))
 
       expect { missing.play(recording) }.to raise_error(Jugo::AlsaAudioSink::PlaybackError)
     end
