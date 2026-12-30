@@ -10,7 +10,7 @@ module NoisyRecording
 
   def self.write(text:, frequency:, snr:, path:, seed:)
     clean = "#{path}.clean"
-    Jugo::Encoder.new.encode(Jugo::Message.encode(text), frequency: frequency, path: clean, level: 0.5)
+    Jugo::Encoder.new.encode(Jugo::Message.encode(text), frequency: frequency, path: clean)
     bytes = File.binread(clean)
     File.delete(clean)
     start = bytes.index('data') + 8

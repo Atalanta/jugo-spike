@@ -42,21 +42,10 @@ RSpec.describe Jugo::Encoder do
       expect(samples.last(6000)).to all(eq(0))
     end
 
-    it 'scales the peak amplitude to the level' do
-      encoder.encode(message, frequency: 1500, path: path, level: 0.25)
-
-      expect(samples.map(&:abs).max).to be_within(0.01 * 32_768).of(0.25 * 32_768)
-    end
-
-    it 'defaults to a peak amplitude of at most a quarter of full scale' do
+    it 'keeps the peak amplitude at most a quarter of full scale' do
       encoder.encode(message, frequency: 1500, path: path)
 
       expect(samples.map(&:abs).max).to be <= 0.25 * 32_768
-    end
-
-    it 'rejects a level above full scale' do
-      expect { encoder.encode(message, frequency: 1500, path: path, level: 1.5) }
-        .to raise_error(ArgumentError)
     end
 
     it 'raises WriteError when the file cannot be written' do
@@ -96,12 +85,6 @@ RSpec.describe Jugo::Encoder do
       encoder.encode(message, frequency: 1500, path: path)
 
       expect(samples.last(6000)).to all(eq(0))
-    end
-
-    it 'scales the peak amplitude to the level' do
-      encoder.encode(message, frequency: 1500, path: path, level: 0.25)
-
-      expect(samples.map(&:abs).max).to be_within(0.01 * 32_768).of(0.25 * 32_768)
     end
 
     it 'rejects a mode that is neither ft8 nor ft4' do

@@ -117,26 +117,26 @@ RSpec.describe Jugo::Ft8Library do
     after { FileUtils.remove_entry(directory) }
 
     it 'writes an FT4 recording that decodes to the payload at the requested frequency' do
-      library.synthesize_wav(payload, 1500, 0.2, path, protocol: :ft4)
+      library.synthesize_wav(payload, 1500, path, protocol: :ft4)
       decode = library.decode_wav(path, protocol: :ft4).first
 
       expect([decode[0], decode[1]]).to match([payload, be_within(3).of(1500)])
     end
 
     it 'writes 6.5 seconds of 12 kHz mono 16 bit audio for FT4' do
-      library.synthesize_wav(payload, 1500, 0.2, path, protocol: :ft4)
+      library.synthesize_wav(payload, 1500, path, protocol: :ft4)
 
       expect(File.size(path)).to eq(44 + (6.5 * 12_000 * 2))
     end
 
     it 'writes an FT8 recording unless another protocol is given' do
-      library.synthesize_wav(payload, 1500, 0.2, path)
+      library.synthesize_wav(payload, 1500, path)
 
       expect(library.decode_wav(path).map(&:first)).to eq([payload])
     end
 
     it 'rejects a protocol that is neither ft8 nor ft4' do
-      expect { library.synthesize_wav(payload, 1500, 0.2, path, protocol: :ft2) }
+      expect { library.synthesize_wav(payload, 1500, path, protocol: :ft2) }
         .to raise_error(ArgumentError, /ft8, ft4/)
     end
   end
