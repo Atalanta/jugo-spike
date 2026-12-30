@@ -1,5 +1,18 @@
 module Jugo
   module Console
+    def boot(profile, clock: Clock.new, encoder: nil, audio_source: nil, audio_sink: nil)
+      @call = profile.call
+      @grid = profile.grid
+      @frequency = profile.frequency
+      @parity = :even
+      @heard = {}
+      @clock = clock
+      @encoder = encoder
+      @audio_source = audio_source || AlsaAudioSource.new(device: profile.source)
+      @audio_sink = audio_sink || AlsaAudioSink.new(device: profile.sink)
+      use_mode(profile.mode)
+    end
+
     def ft4
       use_mode(:ft4)
       'FT4'
