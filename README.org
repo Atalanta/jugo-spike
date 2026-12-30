@@ -38,7 +38,7 @@ pry -I lib
     #<data Jugo::Decode message=#<Jugo::Message "OH3NIV ZS6S -03">, frequency=990.625, time_offset=1.5999999046325684>]
 #+end_example
 
-Native diagnostic output from ~ft8_lib~ is omitted from the transcript. A decode has a message, a frequency in Hz, and a time offset in seconds; the interpretation of the time offset has not yet been validated.
+A decode has a message, a frequency in Hz, and a time offset in seconds; the interpretation of the time offset has not yet been validated.
 
 ** Running the specs
 
