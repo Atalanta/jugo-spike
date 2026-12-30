@@ -2,13 +2,15 @@ require 'tmpdir'
 require 'jugo/clock'
 require 'jugo/encoder'
 require 'jugo/message'
+require 'jugo/mode'
 require 'jugo/slot'
 
 module Jugo
   class Transmitter
     class MissedSlot < StandardError; end
 
-    def initialize(audio_sink:, clock: Clock.new, encoder: Encoder.new, tolerance: 0.25)
+    def initialize(audio_sink:, mode: :ft8, clock: Clock.new, encoder: Encoder.new(mode: mode), tolerance: 0.25)
+      @mode = Mode.fetch(mode)
       @audio_sink = audio_sink
       @clock = clock
       @encoder = encoder
@@ -17,7 +19,7 @@ module Jugo
 
     def transmit(text, frequency:, parity:)
       message = Message.encode(text)
-      slot = Slot.following(@clock.now, parity: parity)
+      slot = Slot.following(@clock.now, parity: parity, duration: @mode.slot_duration)
 
       Dir.mktmpdir('jugo') do |directory|
         path = File.join(directory, 'tx.wav')
