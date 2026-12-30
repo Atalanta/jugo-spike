@@ -38,6 +38,7 @@
         default = pkgs.mkShell {
           packages = [ (pkgs.ruby.withPackages (gems: [ gems.rspec ])) ];
           JUGO_FT8_LIB = "${self.packages.${pkgs.stdenv.hostPlatform.system}.ft8}/lib/libft8.so";
+          JUGO_FT8_TEST_WAVS = "${ft8_lib}/test/wav";
         };
       });
     };
