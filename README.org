@@ -1,6 +1,6 @@
-* Jugo - Amateur Radio in Ruby, 15 seconds at a time
+* Jugo - Amateur Radio in Ruby, one slot at a time
 
-Jugo provides a Ruby interface to FT8, allowing amateur radio operators to receive, interrogate and transmit messages using ordinary Ruby objects.
+Jugo provides a Ruby interface to FT8 and FT4, allowing amateur radio operators to receive and interrogate messages in both modes, and to transmit in FT8, using ordinary Ruby objects.
 
 Name the sound card when building a receiver and a transmitter:
 
