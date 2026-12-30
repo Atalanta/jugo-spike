@@ -33,4 +33,16 @@ RSpec.describe Jugo::Receiver do
       )
     end
   end
+
+  describe 'default collaborators' do
+    it 'needs only an audio source' do
+      expect { described_class.new(audio_source: audio_source) }.not_to raise_error
+    end
+
+    it 'decodes with a Jugo::Decoder unless given another' do
+      decodes = described_class.new(clock: clock, audio_source: audio_source).listen
+
+      expect(decodes.map { |decode| decode.message.text }).to include('CQ R7IW LN35')
+    end
+  end
 end
