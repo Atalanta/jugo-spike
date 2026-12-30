@@ -23,6 +23,14 @@ RSpec.describe Jugo::Qso do
     expect(qso.message).to eq('G4ABC 2E0IHM IO90')
   end
 
+  it 'keeps the same call across a missed boundary' do
+    qso.missed
+
+    expect(qso).to be_transmitting
+    expect(qso.message).to eq('G4ABC 2E0IHM IO90')
+    expect(qso).not_to be_abandoned
+  end
+
   it 'abandons after four calls with no report' do
     4.times do
       qso.sent

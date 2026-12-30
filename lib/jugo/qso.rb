@@ -50,6 +50,8 @@ module Jugo
       @listening = !@completed
     end
 
+    def missed; end
+
     def heard(copies)
       return if finished?
 
