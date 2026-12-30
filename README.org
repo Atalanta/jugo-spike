@@ -44,7 +44,7 @@ Each call transmits one message in the next slot of the given parity. The return
 
 ~transmit~ raises ~Jugo::Transmitter::MissedSlot~ before playing audio when the clock is more than the start tolerance past the start of the slot. The tolerance is 0.25 seconds unless set with ~tolerance:~.
 
-The tolerance applies to the moment playback is invoked. The signal is on air later, after process start, ALSA buffering and sound card interface latency. Measure the total delay on your own equipment. Synchronize the system clock to a time source such as NTP.
+The tolerance applies to the moment playback is invoked. The signal is on air later, after process start, ALSA buffering and sound card interface latency. Measure the total delay on your own equipment. Synchronise the system clock to a time source such as NTP.
 
 ** Encoding and decoding recordings
 
@@ -123,6 +123,6 @@ nix develop -c rspec
 
 The expected results in the decoder specifications are the WSJT-X output shipped with the FT8 library's test recordings.
 
-** License
+** Licence
 
-Jugo is licensed under BSD 2-Clause; see ~LICENSE~. The waveform synthesis is adapted from ~ft8_lib~ (MIT), and ~NOTICE~ contains the copyright and license of that code.
+Jugo is licensed under BSD 2-Clause; see ~LICENSE~. The waveform synthesis is adapted from ~ft8_lib~ (MIT), and ~NOTICE~ contains the copyright and licence of that code.
