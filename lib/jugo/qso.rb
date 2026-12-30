@@ -1,6 +1,7 @@
 module Jugo
   class Qso
     TRANSMISSIONS_WITHOUT_PROGRESS = 4
+    CONSECUTIVE_MISSES = 4
 
     def initialize(their_call:, our_call:, our_grid:)
       @their_call = their_call
@@ -14,6 +15,7 @@ module Jugo
       @terminated = false
       @abandoned = false
       @transmissions = 0
+      @consecutive_misses = 0
     end
 
     def message
@@ -50,7 +52,12 @@ module Jugo
       @listening = !@completed
     end
 
-    def missed; end
+    def missed
+      return if finished?
+
+      @consecutive_misses += 1
+      @abandoned = true if @consecutive_misses >= CONSECUTIVE_MISSES
+    end
 
     def heard(copies)
       return if finished?

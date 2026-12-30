@@ -31,6 +31,14 @@ RSpec.describe Jugo::Qso do
     expect(qso).not_to be_abandoned
   end
 
+  it 'abandons after four missed boundaries in a row' do
+    4.times { qso.missed }
+
+    expect(qso).to be_abandoned
+    expect(qso).not_to be_transmitting
+    expect(qso).not_to be_completed
+  end
+
   it 'abandons after four calls with no report' do
     4.times do
       qso.sent
