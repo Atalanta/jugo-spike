@@ -1,8 +1,10 @@
+require 'jugo/clock'
+require 'jugo/decoder'
 require 'jugo/slot'
 
 module Jugo
   class Receiver
-    def initialize(clock:, audio_source:, decoder:)
+    def initialize(audio_source:, clock: Clock.new, decoder: Decoder.new)
       @clock = clock
       @audio_source = audio_source
       @decoder = decoder
