@@ -7,6 +7,7 @@ require 'jugo/message'
 require 'jugo/decode'
 require 'jugo/decoder'
 require 'jugo/slot'
+require 'jugo/transmitter'
 require 'jugo/receiver'
 
 module Jugo
