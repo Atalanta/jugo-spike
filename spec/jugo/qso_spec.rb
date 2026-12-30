@@ -40,6 +40,22 @@ RSpec.describe Jugo::Qso do
     expect(qso).to be_listening
   end
 
+  it 'abandons after eight missed boundaries even when they are not consecutive' do
+    2.times do
+      3.times { qso.missed }
+      qso.sent
+      qso.heard([])
+    end
+    qso.missed
+
+    expect(qso).not_to be_abandoned
+
+    qso.missed
+
+    expect(qso).to be_abandoned
+    expect(qso).not_to be_completed
+  end
+
   it 'abandons after four missed boundaries in a row' do
     4.times { qso.missed }
 
