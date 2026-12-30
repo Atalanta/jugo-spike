@@ -12,9 +12,10 @@ module Jugo
     end
 
     def lines(step)
-      return relevant(step).map { |text| heading(step, marked(text)) } if step.action == :receive
+      return [] unless step.action == :receive
+      return [heading(step, '(silence)')] if step.texts.empty?
 
-      []
+      relevant(step).map { |text| heading(step, marked(text)) }
     end
 
     private

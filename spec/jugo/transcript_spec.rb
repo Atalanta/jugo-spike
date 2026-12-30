@@ -16,6 +16,14 @@ RSpec.describe Jugo::Transcript do
     expect(step.texts).to eq(['M0XXX G4ZZZ -05', '2E0IHM G4ABC -11'])
   end
 
+  it 'names a silent slot' do
+    silent = Jugo::Schedule::Step.new(action: :receive, slot: slot, text: nil, texts: [])
+
+    expect(described_class.lines(silent, our_call: '2E0IHM', their_call: 'G4ABC')).to eq(
+      ['RX even 11:02:00.000 (silence)']
+    )
+  end
+
   it 'prints each relevant message on its own line' do
     busy = Jugo::Schedule::Step.new(
       action: :receive,
