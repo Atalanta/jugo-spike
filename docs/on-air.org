@@ -1,0 +1,15 @@
+* On-air results
+
+These contacts were made with the answering path on 2026-12-30. Jugo chose the messages and the slots. The operator selected the station and could stop the contact.
+
+** FT4
+
+CT3MD in Madeira, locator IM13, on 40 m. The contact completed. CT3MD repeated signal reports and acknowledgements, and the path followed those repeats.
+
+SP6SOZ in Poland on 80 m. The contact completed. SP6SOZ sent no locator. ~answer~ accepts a CQ with no locator, and this contact used that path.
+
+Several other attempts ended because the retry limit was reached. Those contacts were abandoned, not completed.
+
+** FT8
+
+PSK Reporter recorded reception of transmissions from the automated answering path. That record is independent of Jugo's own transcript. It confirms that the transmissions were heard. It does not by itself record a completed contact.
