@@ -14,13 +14,14 @@ module Jugo
     DECODE_SIZE = 24
     FREQUENCY_OFFSET = 12
     MAX_DECODES = 50
+    PROTOCOLS = { ft8: 0, ft4: 1 }.freeze
     POINTER = Fiddle::TYPE_VOIDP
 
     def initialize(path)
       handle = Fiddle.dlopen(path)
       @encode = bind(handle, 'ftx_message_encode', [POINTER, POINTER, POINTER])
       @decode = bind(handle, 'ftx_message_decode', [POINTER, POINTER, POINTER, POINTER])
-      @decode_wav = bind(handle, 'jugo_decode_wav', [POINTER, POINTER, Fiddle::TYPE_INT])
+      @decode_wav = bind(handle, 'jugo_decode_wav', [POINTER, Fiddle::TYPE_INT, POINTER, Fiddle::TYPE_INT])
       @encode_wav = bind(handle, 'jugo_encode_wav', [POINTER, Fiddle::TYPE_FLOAT, Fiddle::TYPE_FLOAT, POINTER])
     end
 
@@ -40,9 +41,9 @@ module Jugo
       text.to_s
     end
 
-    def decode_wav(path)
+    def decode_wav(path, protocol: :ft8)
       records = allocate(DECODE_SIZE * MAX_DECODES)
-      count = @decode_wav.call(path, records, MAX_DECODES)
+      count = @decode_wav.call(path, protocol_id(protocol), records, MAX_DECODES)
       raise DecodeError, "cannot decode #{path.inspect}" if count.negative?
 
       Array.new(count) { |index| read_decode(records[index * DECODE_SIZE, DECODE_SIZE]) }
@@ -54,6 +55,10 @@ module Jugo
     end
 
     private
+
+    def protocol_id(protocol)
+      PROTOCOLS.fetch(protocol) { raise ArgumentError, "protocol must be one of #{PROTOCOLS.keys.join(', ')}, got #{protocol.inspect}" }
+    end
 
     def read_decode(record)
       frequency, time_offset, snr = record[FREQUENCY_OFFSET, 12].unpack('fff')

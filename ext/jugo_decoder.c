@@ -16,13 +16,24 @@ enum {
     MIN_SCORE = 10,
     LDPC_ITERATIONS = 25,
     OVERSAMPLING = 2,
-    MAX_BLOCKS = 128,
-    BASELINE_BELOW_BINS = 24,
-    BASELINE_ABOVE_BINS = 31,
+    MAX_BLOCKS = 192,
+    BASELINE_WIDTHS_EACH_SIDE = 3,
     SIGNAL_GUARD_BELOW_BINS = 2,
-    SIGNAL_GUARD_ABOVE_BINS = 10,
-    BASELINE_BINS = BASELINE_BELOW_BINS + BASELINE_ABOVE_BINS + 1
+    SIGNAL_GUARD_ABOVE_BINS = 3,
+    MAX_BASELINE_BINS = 64
 };
+
+typedef struct {
+    ftx_protocol_t protocol;
+    float slot_time;
+    int tones;
+    int first_symbol;
+    int symbol_count;
+    void (*encode)(const uint8_t *payload, uint8_t *tones);
+} protocol_t;
+
+static const protocol_t FT8 = { FTX_PROTOCOL_FT8, FT8_SLOT_TIME, 8, 0, FT8_NN, ft8_encode };
+static const protocol_t FT4 = { FTX_PROTOCOL_FT4, FT4_SLOT_TIME, 4, 1, FT4_NN - 2, ft4_encode };
 
 static const double REFERENCE_BANDWIDTH_HZ = 2500.0;
 static const double HANN_NOISE_BANDWIDTH_BINS = 1.5;
@@ -74,12 +85,12 @@ static float bin_power(const ftx_waterfall_t *waterfall, const ftx_candidate_t *
     return powf(10.0f, WF_ELEM_MAG(waterfall->mag[offset]) / 10.0f);
 }
 
-static double signal_power(const ftx_waterfall_t *waterfall, const ftx_candidate_t *candidate, const uint8_t *tones)
+static double signal_power(const protocol_t *protocol, const ftx_waterfall_t *waterfall, const ftx_candidate_t *candidate, const uint8_t *tones)
 {
     double total = 0;
     int count = 0;
 
-    for (int symbol = 0; symbol < FT8_NN; symbol++) {
+    for (int symbol = protocol->first_symbol; symbol < protocol->first_symbol + protocol->symbol_count; symbol++) {
         int block = candidate->time_offset + symbol;
         if (block < 0 || block >= waterfall->num_blocks) {
             continue;
@@ -90,17 +101,19 @@ static double signal_power(const ftx_waterfall_t *waterfall, const ftx_candidate
     return count ? total / count : 0;
 }
 
-static double noise_power(const ftx_waterfall_t *waterfall, const ftx_candidate_t *candidate)
+static double noise_power(const protocol_t *protocol, const ftx_waterfall_t *waterfall, const ftx_candidate_t *candidate)
 {
-    float baseline[BASELINE_BINS];
+    float baseline[MAX_BASELINE_BINS];
     int bins = 0;
+    int below = BASELINE_WIDTHS_EACH_SIDE * protocol->tones;
+    int above = protocol->tones - 1 + BASELINE_WIDTHS_EACH_SIDE * protocol->tones;
 
-    for (int offset = -BASELINE_BELOW_BINS; offset <= BASELINE_ABOVE_BINS; offset++) {
+    for (int offset = -below; offset <= above; offset++) {
         int bin = candidate->freq_offset + offset;
         if (bin < 0 || bin >= waterfall->num_bins) {
             continue;
         }
-        if (offset >= -SIGNAL_GUARD_BELOW_BINS && offset <= SIGNAL_GUARD_ABOVE_BINS) {
+        if (offset >= -SIGNAL_GUARD_BELOW_BINS && offset < protocol->tones + SIGNAL_GUARD_ABOVE_BINS) {
             continue;
         }
         float column[MAX_BLOCKS];
@@ -112,13 +125,13 @@ static double noise_power(const ftx_waterfall_t *waterfall, const ftx_candidate_
     return lower_quantile(baseline, bins, BASELINE_QUANTILE) * pow(10.0, BASELINE_BELOW_MEAN_DB / 10.0);
 }
 
-static float snr_db(const monitor_t *monitor, const ftx_candidate_t *candidate, const ftx_message_t *message)
+static float snr_db(const protocol_t *protocol, const monitor_t *monitor, const ftx_candidate_t *candidate, const ftx_message_t *message)
 {
-    uint8_t tones[FT8_NN];
-    ft8_encode(message->payload, tones);
+    uint8_t tones[FT4_NN];
+    protocol->encode(message->payload, tones);
 
     const ftx_waterfall_t *waterfall = &monitor->wf;
-    double ratio = signal_power(waterfall, candidate, tones) / noise_power(waterfall, candidate) - 1.0;
+    double ratio = signal_power(protocol, waterfall, candidate, tones) / noise_power(protocol, waterfall, candidate) - 1.0;
     double noise_bandwidth_hz = HANN_NOISE_BANDWIDTH_BINS / (monitor->symbol_period * waterfall->freq_osr);
 
     if (ratio < MIN_POWER_RATIO) {
@@ -127,7 +140,7 @@ static float snr_db(const monitor_t *monitor, const ftx_candidate_t *candidate, 
     return (float)(10.0 * log10(ratio) + 10.0 * log10(noise_bandwidth_hz / REFERENCE_BANDWIDTH_HZ) + SIGNAL_LOSS_DB);
 }
 
-static void fill(jugo_decode_t *decode, const monitor_t *monitor, const ftx_candidate_t *candidate, const ftx_message_t *message)
+static void fill(const protocol_t *protocol, jugo_decode_t *decode, const monitor_t *monitor, const ftx_candidate_t *candidate, const ftx_message_t *message)
 {
     const ftx_waterfall_t *waterfall = &monitor->wf;
     float bin = monitor->min_bin + candidate->freq_offset + (float)candidate->freq_sub / waterfall->freq_osr;
@@ -136,10 +149,10 @@ static void fill(jugo_decode_t *decode, const monitor_t *monitor, const ftx_cand
     memcpy(decode->payload, message->payload, FTX_PAYLOAD_LENGTH_BYTES);
     decode->frequency_hz = bin / monitor->symbol_period;
     decode->time_offset_s = block * monitor->symbol_period;
-    decode->snr_db = snr_db(monitor, candidate, message);
+    decode->snr_db = snr_db(protocol, monitor, candidate, message);
 }
 
-static int decode_candidates(const monitor_t *monitor, jugo_decode_t *out, int max)
+static int decode_candidates(const protocol_t *protocol, const monitor_t *monitor, jugo_decode_t *out, int max)
 {
     ftx_candidate_t candidates[MAX_CANDIDATES];
     int found = ftx_find_candidates(&monitor->wf, MAX_CANDIDATES, candidates, MIN_SCORE);
@@ -155,15 +168,16 @@ static int decode_candidates(const monitor_t *monitor, jugo_decode_t *out, int m
         if (already_decoded(out, count, &message)) {
             continue;
         }
-        fill(&out[count++], monitor, &candidates[i], &message);
+        fill(protocol, &out[count++], monitor, &candidates[i], &message);
     }
     return count;
 }
 
-int jugo_decode_wav(const char *path, jugo_decode_t *out, int max)
+int jugo_decode_wav(const char *path, int protocol_id, jugo_decode_t *out, int max)
 {
+    const protocol_t *protocol = protocol_id == JUGO_PROTOCOL_FT4 ? &FT4 : &FT8;
     int sample_rate = SAMPLE_RATE;
-    int num_samples = (int)(FT8_SLOT_TIME * SAMPLE_RATE);
+    int num_samples = (int)(protocol->slot_time * SAMPLE_RATE);
     float *signal = malloc(num_samples * sizeof(float));
 
     if (signal == NULL || load_wav(signal, &num_samples, &sample_rate, path) < 0) {
@@ -178,7 +192,7 @@ int jugo_decode_wav(const char *path, jugo_decode_t *out, int max)
         .sample_rate = sample_rate,
         .time_osr = OVERSAMPLING,
         .freq_osr = OVERSAMPLING,
-        .protocol = FTX_PROTOCOL_FT8
+        .protocol = protocol->protocol
     };
     monitor_init(&monitor, &config);
 
@@ -186,7 +200,7 @@ int jugo_decode_wav(const char *path, jugo_decode_t *out, int max)
         monitor_process(&monitor, signal + pos);
     }
 
-    int count = decode_candidates(&monitor, out, max);
+    int count = decode_candidates(protocol, &monitor, out, max);
 
     monitor_free(&monitor);
     free(signal);

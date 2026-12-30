@@ -10,6 +10,11 @@ typedef struct {
     float snr_db;
 } jugo_decode_t;
 
-int jugo_decode_wav(const char *path, jugo_decode_t *out, int max);
+enum {
+    JUGO_PROTOCOL_FT8 = 0,
+    JUGO_PROTOCOL_FT4 = 1
+};
+
+int jugo_decode_wav(const char *path, int protocol, jugo_decode_t *out, int max);
 
 #endif
