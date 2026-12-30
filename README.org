@@ -40,7 +40,9 @@ The transmitter is tested only against a fake clock and a fake audio sink, and o
 slot = transmitter.transmit('CQ 2E0IHM IO90', frequency: 1500, parity: :even)
 #+end_src
 
-Each call transmits one message in the next slot of the given parity. The return value is that slot. Answer a station heard in an odd slot in an even slot, and a station heard in an even slot in an odd slot.
+The ~frequency:~ argument is the audio frequency in Hz of the signal's lowest tone. The operating frequency is set on the radio.
+
+Each call transmits one message in the next slot of the given parity. The return value is that slot. Answer a station in a slot of the opposite parity.
 
 ~transmit~ raises ~Jugo::Transmitter::MissedSlot~ before playing audio when the clock is more than the start tolerance past the start of the slot. The tolerance is 0.25 seconds unless set with ~tolerance:~.
 
@@ -48,7 +50,7 @@ The tolerance applies to the moment playback is invoked. The signal is on air la
 
 ** Encoding and decoding recordings
 
-Encode and decode FT8 audio on any computer. An encoded message is a 14 second WAV file, with the signal beginning half a second in:
+You don't need a radio to encode and decode FT8 recordings. An encoded message is a 14 second WAV file, with the signal beginning half a second in:
 
 #+begin_example
 [1] pry(main)> require 'jugo'
@@ -63,7 +65,7 @@ Encode and decode FT8 audio on any computer. An encoded message is a 14 second W
 
 The ~level:~ argument is a digital amplitude: the peak sample as a fraction of full scale. It ranges above 0 up to 1 and defaults to 0.2. Set the drive level on the sound card interface and watch the radio's ALC. Overdriving the audio input causes splatter across the band.
 
-A decode has a message, a frequency in Hz, a time offset in seconds and a slot. The meaning of the time offset is unvalidated. A decode from a recording has a nil slot. A decode from ~receiver.listen~ has the slot that was captured.
+A decode has a message, an audio frequency in Hz, a time offset in seconds and a slot. The meaning of the time offset is unvalidated. A decode from a recording has a nil slot. A decode from ~receiver.listen~ has the slot that was captured.
 
 ** Exploring with Pry
 
