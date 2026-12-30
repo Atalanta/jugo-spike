@@ -9,7 +9,7 @@ RSpec.describe Jugo::Ft8Library do
       expect(library.pack(text)).to eq(payload)
     end
 
-    it 'raises PackError for text FT8 cannot carry' do
+    it 'raises PackError for text too long for an FT8 message' do
       expect { library.pack('THIS TEXT IS FAR TOO LONG FOR FT8') }
         .to raise_error(Jugo::Ft8Library::PackError)
     end

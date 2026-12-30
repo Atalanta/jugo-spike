@@ -7,7 +7,7 @@ RSpec.describe Jugo::Message do
       expect(described_class.encode(text).payload).to eq(payload)
     end
 
-    it 'raises EncodeError for text FT8 cannot carry' do
+    it 'raises EncodeError for text too long for an FT8 message' do
       expect { described_class.encode('THIS TEXT IS FAR TOO LONG FOR FT8') }
         .to raise_error(Jugo::Message::EncodeError)
     end
