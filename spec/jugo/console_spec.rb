@@ -67,6 +67,19 @@ RSpec.describe Jugo::Console do
 
     expect(sending.sent.map { |sent| sent[:parity] }).to eq(%i[odd even])
   end
+
+  it 'will not answer a CQ chosen before the mode change' do
+    slot = Jugo::Slot.new(start: Time.utc(2019, 11, 11, 11, 1, 0))
+    console.instance_variable_set(:@cqs, [
+      Struct.new(:message, :slot).new(Struct.new(:text).new('CQ G4ABC IO91'), slot)
+    ])
+    console.instance_variable_set(:@call, '2E0IHM')
+    console.instance_variable_set(:@grid, 'IO90')
+
+    console.ft8
+
+    expect { console.answer(1) }.to raise_error('Select a CQ')
+  end
 end
 
 class RecordingTransmitter
