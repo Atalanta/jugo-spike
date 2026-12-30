@@ -6,7 +6,15 @@ require 'socket'
 
 host = ENV.fetch('JUGO_HOST', Socket.gethostname)
 directory = ENV.fetch('JUGO_PROFILES', File.expand_path('../config', __dir__))
-profile = Jugo::Profile.for_host(host, directory: directory)
+short = host.split('.').first.downcase
+path = File.join(directory, "#{short}.rb")
+profile = File.file?(path) ? Jugo::Profile.for_host(host, directory: directory) : Jugo::Profile.default
+unless profile.source && profile.sink
+  command = ENV.fetch('JUGO_ARECORD', 'arecord')
+  listing = IO.popen([command, '-l'], &:read)
+  device = Jugo::CaptureCards.device(listing)
+  profile = profile.with(source: profile.source || device, sink: profile.sink || device)
+end
 
 include Jugo::Console
 boot(profile)
