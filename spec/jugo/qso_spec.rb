@@ -7,6 +7,34 @@ RSpec.describe Jugo::Qso do
     expect(qso.message).to eq('G4ABC 2E0IHM IO90')
   end
 
+  it 'names calling until their report, then reporting' do
+    expect(qso.phase).to eq(:calling)
+    qso.sent
+    qso.heard([Copy.new('2E0IHM G4ABC -19', -8.2)])
+
+    expect(qso.phase).to eq(:reporting)
+  end
+
+  it 'names an abandoned attempt' do
+    qso.sent
+    qso.heard([Copy.new('M0XXX G4ABC -11', -8.0)])
+
+    expect(qso.phase).to eq(:abandoned)
+  end
+
+  it 'names signing after their acknowledgement, then completed after 73' do
+    qso.sent
+    qso.heard([Copy.new('2E0IHM G4ABC -19', -8.2)])
+    qso.sent
+    qso.heard([Copy.new('2E0IHM G4ABC RR73', -6.0)])
+
+    expect(qso.phase).to eq(:signing)
+
+    qso.sent
+
+    expect(qso.phase).to eq(:completed)
+  end
+
   it 'listens for a reply after the call is sent' do
     qso.sent
 

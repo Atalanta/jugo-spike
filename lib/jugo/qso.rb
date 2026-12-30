@@ -47,6 +47,16 @@ module Jugo
       @abandoned
     end
 
+    def phase
+      return :completed if completed?
+      return :abandoned if abandoned?
+      return :terminated if terminated?
+      return :signing if @signing
+      return :reporting if @report
+
+      :calling
+    end
+
     def sent
       @consecutive_misses = 0
       @transmissions += 1 unless @signing
