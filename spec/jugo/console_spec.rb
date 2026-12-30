@@ -80,6 +80,16 @@ RSpec.describe Jugo::Console do
 
     expect { console.answer(1) }.to raise_error('Select a CQ')
   end
+
+  it 'names the station, mode, parity and audio frequency' do
+    console.instance_variable_set(:@call, '2E0IHM')
+    console.instance_variable_set(:@grid, 'IO90')
+    console.instance_variable_set(:@mode, :ft4)
+    console.instance_variable_set(:@parity, :odd)
+    console.instance_variable_set(:@frequency, 1200)
+
+    expect(console.status).to eq("2E0IHM IO90\nFT4 odd 1200 Hz")
+  end
 end
 
 class RecordingTransmitter
