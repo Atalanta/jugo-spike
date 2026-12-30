@@ -28,6 +28,33 @@ RSpec.describe Jugo::Schedule do
     Struct.new(:message, :snr).new(Struct.new(:text).new(text), snr)
   end
 
+  it 'completes one CQ contact and does not call CQ again' do
+    cq_clock = FakeClock.new(Time.utc(2019, 11, 11, 11, 1, 22))
+    sending = ScriptedTransmitter.new(clock: cq_clock)
+    described_class.new(
+      qso: Jugo::Qso.calling(our_call: '2E0IHM', our_grid: 'IO90'),
+      receiver: ScriptedReceiver.new(clock: cq_clock, receptions: [
+        [copy('2E0IHM G4ABC IO91', -8.2)],
+        [copy('2E0IHM G4ABC R-05', -7.0)],
+        [copy('2E0IHM G4ABC RR73', -6.0)]
+      ]),
+      transmitter: sending,
+      clock: cq_clock,
+      frequency: 1500,
+      parity: :even,
+      duration: 15
+    ).run
+
+    expect(sending.sent.map { |sent| sent[:text] }).to eq([
+      'CQ 2E0IHM IO90',
+      'G4ABC 2E0IHM -08',
+      'G4ABC 2E0IHM RR73',
+      'G4ABC 2E0IHM 73'
+    ])
+    expect(sending.sent.count { |sent| sent[:text].start_with?('CQ ') }).to eq(1)
+    expect(sending.sent.map { |sent| sent[:slot].parity }.uniq).to eq([:even])
+  end
+
   it 'transmits CQ on the selected even parity' do
     cq_clock = FakeClock.new(Time.utc(2019, 11, 11, 11, 1, 22))
     sending = ScriptedTransmitter.new(clock: cq_clock)

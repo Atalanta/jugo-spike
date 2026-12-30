@@ -25,6 +25,24 @@ RSpec.describe Jugo::Qso do
     expect(calling).to be_transmitting
   end
 
+  it 'completes a CQ contact with one 73 and does not call CQ again' do
+    calling = described_class.calling(our_call: '2E0IHM', our_grid: 'IO90')
+    calling.sent
+    calling.heard([Copy.new('2E0IHM G4ABC IO91', -8.2)])
+    calling.sent
+    calling.heard([Copy.new('2E0IHM G4ABC R-05', -7.0)])
+    calling.sent
+    calling.heard([Copy.new('2E0IHM G4ABC RR73', -6.0)])
+
+    expect(calling.message).to eq('G4ABC 2E0IHM 73')
+
+    calling.sent
+
+    expect(calling).to be_completed
+    expect(calling).not_to be_transmitting
+    expect(calling.message).not_to eq('CQ 2E0IHM IO90')
+  end
+
   it 'sends RR73 when they roger our report' do
     calling = described_class.calling(our_call: '2E0IHM', our_grid: 'IO90')
     calling.sent

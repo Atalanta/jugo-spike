@@ -104,7 +104,12 @@ module Jugo
         @confirming = true
         @transmissions = 0
       elsif copies.any? { |copy| acknowledgement_from_them?(copy) }
-        @report_sent ? @signing = true : @terminated = true
+        if @report_sent || @signal_sent
+          @signing = true
+          @confirming = false
+        else
+          @terminated = true
+        end
       elsif (report = copies.find { |copy| report_from_them?(copy) })
         @report = report.snr
         @transmissions = 0
