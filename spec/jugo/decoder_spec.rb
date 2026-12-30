@@ -1,3 +1,5 @@
+require 'tempfile'
+
 RSpec.describe Jugo::Decoder do
   subject(:decodes) { described_class.new.decode(recording) }
 
@@ -23,5 +25,29 @@ RSpec.describe Jugo::Decoder do
 
   it 'returns decodes whose messages are Jugo::Message values' do
     expect(decodes.map(&:message)).to all(be_a(Jugo::Message))
+  end
+
+  describe 'a recording without signals' do
+    let(:silence) do
+      rate = 12_000
+      samples = "\0\0" * (rate * 15)
+      header = ['RIFF', 36 + samples.bytesize, 'WAVE', 'fmt ', 16, 1, 1, rate, rate * 2, 2, 16, 'data', samples.bytesize]
+               .pack('A4VA4A4VvvVVvvA4V')
+      Tempfile.new(['silence', '.wav'], binmode: true).tap do |file|
+        file.write(header + samples)
+        file.flush
+      end
+    end
+
+    it 'returns no decodes' do
+      expect(described_class.new.decode(silence.path)).to eq([])
+    end
+  end
+
+  describe 'a recording that does not exist' do
+    it 'raises DecodeError' do
+      expect { described_class.new.decode('/nonexistent.wav') }
+        .to raise_error(Jugo::Decoder::DecodeError)
+    end
   end
 end
