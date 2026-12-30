@@ -18,6 +18,9 @@ module Jugo
     def run
       step until finished?
       @qso
+    rescue Interrupt
+      @qso.halt
+      @qso
     end
 
     private

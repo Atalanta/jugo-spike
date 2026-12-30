@@ -28,6 +28,26 @@ RSpec.describe Jugo::Schedule do
     Struct.new(:message, :snr).new(Struct.new(:text).new(text), snr)
   end
 
+  it 'stops the contact when the operator interrupts' do
+    interrupting = InterruptingTransmitter.new
+    running = described_class.new(
+      qso: qso,
+      receiver: receiver,
+      transmitter: interrupting,
+      clock: clock,
+      frequency: 1500,
+      their_slot: their_slot
+    )
+
+    result = running.run
+
+    expect(result).to be_terminated
+    expect(result).not_to be_completed
+    expect(result).not_to be_abandoned
+    expect(interrupting.calls).to eq(1)
+    expect(receiver.slots).to be_empty
+  end
+
   it 'keeps transmitting on our parity when a slot is missed' do
     raising = RaisingTransmitter.new(clock: clock)
     missed = described_class.new(
@@ -85,6 +105,19 @@ RSpec.describe Jugo::Schedule do
       Time.utc(2019, 11, 11, 11, 2, 0),
       Time.utc(2019, 11, 11, 11, 2, 30)
     ])
+  end
+end
+
+class InterruptingTransmitter
+  attr_reader :calls
+
+  def initialize
+    @calls = 0
+  end
+
+  def transmit(...)
+    @calls += 1
+    raise Interrupt
   end
 end
 
