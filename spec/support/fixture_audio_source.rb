@@ -11,6 +11,6 @@ class FixtureAudioSource
   def capture(slot)
     @slots << slot
     @captured_at << @clock.now
-    @path
+    yield @path
   end
 end
