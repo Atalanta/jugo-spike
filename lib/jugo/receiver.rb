@@ -13,8 +13,8 @@ module Jugo
       @decoder = decoder
     end
 
-    def listen
-      slot = Slot.following(@clock.now, duration: @mode.slot_duration)
+    def listen(slot = nil)
+      slot ||= Slot.following(@clock.now, duration: @mode.slot_duration)
       @clock.sleep_until(slot.start)
       @audio_source.capture(slot) do |recording|
         Reception.new(

@@ -39,6 +39,16 @@ RSpec.describe Jugo::Receiver do
       )
     end
 
+    it 'receives the slot it is given, not the next one' do
+      slot = Jugo::Slot.new(start: Time.utc(2019, 11, 11, 11, 1, 45))
+
+      reception = receiver.listen(slot)
+
+      expect(clock.waits).to eq([slot.start])
+      expect(audio_source.slots).to eq([slot])
+      expect(reception.slot).to eq(slot)
+    end
+
     context 'when the slot contains no signals' do
       subject(:receiver) do
         described_class.new(clock: clock, audio_source: audio_source, decoder: decoder)
