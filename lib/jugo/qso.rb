@@ -22,5 +22,9 @@ module Jugo
     def sent
       @listening = true
     end
+
+    def heard(_copies)
+      @listening = false
+    end
   end
 end

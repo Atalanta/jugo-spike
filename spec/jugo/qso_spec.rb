@@ -11,4 +11,12 @@ RSpec.describe Jugo::Qso do
     expect(qso).to be_listening
     expect(qso).not_to be_transmitting
   end
+
+  it 'calls again when their slot has nothing from them' do
+    qso.sent
+    qso.heard([])
+
+    expect(qso).to be_transmitting
+    expect(qso.message).to eq('G4ABC 2E0IHM IO90')
+  end
 end
