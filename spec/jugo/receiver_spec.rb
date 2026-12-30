@@ -38,6 +38,21 @@ RSpec.describe Jugo::Receiver do
         'CQ TA6CQ KN70', 'OH3NIV ZS6S -03', 'CQ R7IW LN35', 'CQ DX R6WA LN32'
       )
     end
+
+    context 'when the slot contains no signals' do
+      subject(:receiver) do
+        described_class.new(clock: clock, audio_source: audio_source, decoder: decoder)
+      end
+
+      let(:decoder) { Class.new { def decode(_recording) = [] }.new }
+
+      it 'names the slot of the reception' do
+        reception = receiver.listen
+
+        expect(reception.slot).to eq(Jugo::Slot.new(start: next_slot_start))
+        expect(reception.decodes).to be_empty
+      end
+    end
   end
 
   describe 'default collaborators' do
