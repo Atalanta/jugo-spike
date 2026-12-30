@@ -13,6 +13,27 @@
       systems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
     in {
+      packages = forAllSystems (pkgs: rec {
+        ft8 = pkgs.stdenv.mkDerivation {
+          pname = "ft8";
+          version = "0-unstable";
+          src = ft8_lib;
+
+          buildPhase = ''
+            runHook preBuild
+            $CC -shared -fPIC -O2 -DHAVE_STPCPY -I. -o libft8.so ft8/*.c common/*.c fft/*.c -lm
+            runHook postBuild
+          '';
+
+          installPhase = ''
+            runHook preInstall
+            install -Dm755 libft8.so $out/lib/libft8.so
+            runHook postInstall
+          '';
+        };
+        default = ft8;
+      });
+
       devShells = forAllSystems (pkgs: {
         default = pkgs.mkShell {
           packages = [ pkgs.ruby ];
