@@ -2,7 +2,7 @@ module Jugo
   class AlsaAudioSink
     class PlaybackError < StandardError; end
 
-    def initialize(device: 'default', player: 'aplay')
+    def initialize(device:, player: 'aplay')
       @device = device
       @player = player
     end
