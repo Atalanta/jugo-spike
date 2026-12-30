@@ -24,4 +24,15 @@ RSpec.describe Jugo::Console do
 
     expect(slot.duration).to eq(7.5)
   end
+
+  it 'names FT8 and uses 15 second slots' do
+    console.ft4
+
+    expect(console.ft8).to eq('FT8')
+    expect(console.instance_variable_get(:@rx).slot_duration).to eq(15)
+
+    slot = console.instance_variable_get(:@tx).transmit('CQ 2E0IHM IO90', frequency: 1500, parity: :even)
+
+    expect(slot.duration).to eq(15)
+  end
 end
