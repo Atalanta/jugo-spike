@@ -1,52 +1,65 @@
 * Jugo - Amateur Radio in Ruby, 15 seconds at a time
 
-Jugo provides a Ruby interface to FT8, listening for radio transmissions and returning decodes as Ruby objects that can be queried and manipulated.
+Jugo provides a Ruby interface to FT8, allowing amateur radio operators to receive, interrogate and transmit messages using ordinary Ruby objects.
+
+Receiving and transmitting have the same shape. Each takes the sound card it uses as an explicit argument:
+
+#+begin_src ruby
+require 'jugo'
+
+source = Jugo::AlsaAudioSource.new(device: 'plughw:1,0')
+sink   = Jugo::AlsaAudioSink.new(device: 'plughw:1,0')
+
+receiver    = Jugo::Receiver.new(audio_source: source)
+transmitter = Jugo::Transmitter.new(audio_sink: sink)
+#+end_src
+
+On Linux the Nix dev shell provides ~arecord~ and ~aplay~. List the sound cards with ~arecord -l~. A ~plughw:~ device is recommended over ~hw:~, because the audio is 12 kHz mono 16 bit and ~plughw:~ lets ALSA convert from the format the card provides.
 
 ** Listening live
 
 Live reception has been verified on a Linux laptop with an ALSA sound card.
 
-On a Linux machine with a sound card, the dev shell provides ~arecord~. List the cards with ~arecord -l~, then give the receiver the device:
-
-#+begin_src ruby
-require 'jugo'
-receiver = Jugo::Receiver.new(audio_source: Jugo::AlsaAudioSource.new(device: 'plughw:1,0'))
-decodes = receiver.listen
-#+end_src
-
 ~listen~ waits for the start of the next FT8 slot, records the first 14.6 seconds of it, and returns the decodes. It then returns control, so call it again for the next slot.
 
-A ~plughw:~ device is recommended over ~hw:~. The decoder needs 12 kHz mono 16 bit audio, and ~plughw:~ lets ALSA convert from the format the card provides.
+#+begin_src ruby
+decodes = receiver.listen
+
+decodes.each do |decode|
+  puts "#{decode.message.text} #{decode.slot.parity}"
+end
+#+end_src
+
+Each decode from ~listen~ knows the slot in which it was received. FT8 stations alternate slots: even slots start at :00 and :30, and odd slots at :15 and :45.
 
 ** Transmitting
 
 Transmitting has not yet been verified on air. Try it first into a dummy load, or with the transmitter disabled.
 
-Each call transmits one message and then returns control. Nothing repeats. The sound card that feeds the transmitter must be named, and there is no default.
-
 #+begin_src ruby
-require 'jugo'
-transmitter = Jugo::Transmitter.new(audio_sink: Jugo::AlsaAudioSink.new(device: 'plughw:0,0'))
 slot = transmitter.transmit('CQ 2E0IHM IO90', frequency: 1500, parity: :even)
 #+end_src
 
-~transmit~ encodes the message first, then waits for the start of the next slot of the requested parity, plays the audio once, and returns the slot used. FT8 stations alternate slots: even slots start at :00 and :30 and odd slots at :15 and :45. To answer a station, transmit in the opposite parity to the slot in which it was heard:
+Each call transmits one message and returns the slot that it used. Nothing repeats. A station heard in an odd slot is answered in an even one, and the other way round.
 
-#+begin_src ruby
-decode = receiver.listen.first
-transmitter.transmit('F4ABC 2E0IHM IO90', frequency: 1500, parity: decode.slot.next.parity)
-#+end_src
+Jugo schedules the transmission for the next eligible slot and raises ~Jugo::Transmitter::MissedSlot~ without playing audio if the configured start tolerance, 0.25 seconds unless set with ~tolerance:~, is exceeded.
 
-Playback must start within 0.25 seconds of the start of the slot, or ~transmit~ raises ~Jugo::Transmitter::MissedSlot~ and plays nothing. It never starts early, never starts in a slot that has already begun, and never shortens a message. The tolerance is set with ~tolerance:~. It measures the call to playback, not the radio, which also depends on process start, ALSA buffering and the interface, so check it on your own equipment. The system clock must be accurate.
+The tolerance applies to when playback is invoked. Process start, ALSA buffering and the interface add latency before the signal is on air, so measure it on your own equipment, and keep the system clock accurate.
 
-~Jugo::Encoder~ writes a message as a 14 second WAV file, with the signal beginning half a second in:
+** Encoding and decoding recordings
 
-#+begin_src ruby
-message = Jugo::Message.encode('CQ 2E0IHM IO90')
-Jugo::Encoder.new.encode(message, frequency: 1500, path: 'tx.wav', level: 0.2)
-#+end_src
+No radio is needed to work with FT8 audio. ~Jugo::Encoder~ writes a message as a 14 second WAV file, with the signal beginning half a second in, and ~Jugo::Decoder~ decodes a recording:
 
-~level:~ is the peak digital amplitude as a fraction of full scale, from above 0 to 1, and not RF power. It defaults to 0.2. Set the drive level with the interface and watch the radio's ALC, because overdriving the audio input splatters across the band.
+#+begin_example
+[1] pry(main)> message = Jugo::Message.encode('CQ 2E0IHM IO90')
+[2] pry(main)> Jugo::Encoder.new.encode(message, frequency: 1500, path: 'tx.wav')
+[3] pry(main)> Jugo::Decoder.new.decode('tx.wav').map { |decode| decode.message.text }
+=> ["CQ 2E0IHM IO90"]
+#+end_example
+
+~level:~ is the peak digital amplitude of the audio as a fraction of full scale, above 0 and up to 1, and not RF power. It defaults to 0.2. Set the drive level with the interface and watch the radio's ALC, because overdriving the audio input splatters across the band.
+
+A decode has a message, a frequency in Hz, a time offset in seconds and a slot. The interpretation of the time offset has not yet been validated. The slot is nil for a decode made from a recording, and is the slot that was captured for a decode returned by ~Receiver#listen~.
 
 ** Exploring with Pry
 
@@ -68,8 +81,6 @@ pry -I lib
     #<data Jugo::Decode message=#<Jugo::Message "OH3NIV ZS6S -03">, frequency=990.625, time_offset=1.5999999046325684, slot=nil>]
 #+end_example
 
-A decode has a message, a frequency in Hz, a time offset in seconds and a slot; the interpretation of the time offset has not yet been validated. The slot is nil for a decode made from a recording, and is the slot that was captured for a decode returned by ~Receiver#listen~.
-
 ** Running the specs
 
 #+begin_src sh
@@ -77,3 +88,7 @@ nix develop -c rspec
 #+end_src
 
 The decoder specifications compare Jugo's results against the WSJT-X output accompanying the FT8 library's test recordings.
+
+** Licence
+
+Jugo is released under the BSD 2-Clause licence, in ~LICENSE~. The waveform synthesis is adapted from ~ft8_lib~, which is MIT licensed, and ~NOTICE~ has its copyright and licence.
