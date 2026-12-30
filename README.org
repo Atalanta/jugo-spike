@@ -13,12 +13,22 @@ pry -I lib
 
 #+begin_example
 [1] pry(main)> require 'jugo'
-[2] pry(main)> message = Jugo::Message.encode('CQ 2E0IHM IO90')
-[3] pry(main)> message.text
-=> "CQ 2E0IHM IO90"
-[4] pry(main)> cd message
-[5] pry(#<Jugo::Message>):1> ls
+[2] pry(main)> wav = File.join(ENV['JUGO_FT8_TEST_WAVS'], '191111_110130.wav')
+[3] pry(main)> decodes = Jugo::Decoder.new.decode(wav)
+Block size = 1920
+Subblock size = 960
+N_FFT = 3840
+[4] pry(main)> decodes.map { |decode| decode.message.text }
+=> ["CQ R7IW LN35", "CQ DX R6WA LN32", "CQ TA6CQ KN70", "OH3NIV ZS6S -03"]
+[5] pry(main)> decodes.sort_by(&:frequency).first
+=> #<data Jugo::Decode message=#<Jugo::Message "CQ TA6CQ KN70">, frequency=681.25, time_offset=1.3600000143051147>
+[6] pry(main)> decodes.group_by { |decode| decode.message.text.start_with?('CQ') }.transform_values(&:size)
+=> {true=>3, false=>1}
 #+end_example
+
+The three lines after the decode come from ~ft8_lib~ and are harmless. ~JUGO_FT8_TEST_WAVS~ points at the recordings shipped with ~ft8_lib~, each with a ~.txt~ file listing what WSJT-X decoded from it.
+
+~ls decodes.first~ lists the methods of a decode, and ~cd decodes.first.message~ makes the message the context of the session. ~cd decodes.first~ raises ~FrozenError~: ~Jugo::Decode~ is a frozen ~Data~ value, and Pry cannot open a binding on a frozen object.
 
 ** Running the specs
 
