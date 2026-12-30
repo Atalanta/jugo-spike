@@ -134,6 +134,15 @@ RSpec.describe Jugo::Qso do
     expect(qso).not_to be_transmitting
   end
 
+  it 'stops when the operator aborts, without completing the contact' do
+    qso.halt
+
+    expect(qso).to be_terminated
+    expect(qso).not_to be_completed
+    expect(qso).not_to be_abandoned
+    expect(qso).not_to be_transmitting
+  end
+
   it 'sends 73 once when they acknowledge the report, and the contact is complete' do
     qso.sent
     qso.heard([Copy.new('2E0IHM G4ABC -19', -8.2)])

@@ -55,6 +55,10 @@ module Jugo
       @listening = !@completed
     end
 
+    def halt
+      @terminated = true unless finished?
+    end
+
     def missed
       return if finished?
 
