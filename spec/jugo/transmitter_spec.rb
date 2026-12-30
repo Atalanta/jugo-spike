@@ -81,6 +81,25 @@ RSpec.describe Jugo::Transmitter do
       expect(transmit).to eq(Jugo::Slot.new(start: even_slot_start))
     end
 
+    it 'plays into the slot it is given, rather than choosing one' do
+      slot = Jugo::Slot.new(start: Time.utc(2019, 11, 11, 11, 2, 0))
+
+      transmitted = transmitter.transmit(text, frequency: 1500, slot: slot)
+
+      expect(transmitted).to eq(slot)
+      expect(clock.waits).to eq([slot.start])
+      expect(sink.played.map { |played| played[:at] }).to eq([slot.start])
+    end
+
+    it 'raises MissedSlot and plays nothing when the given slot has already been missed' do
+      slot = Jugo::Slot.new(start: now - 1)
+
+      expect { transmitter.transmit(text, frequency: 1500, slot: slot) }
+        .to raise_error(Jugo::Transmitter::MissedSlot)
+      expect(sink.played).to be_empty
+      expect(clock.waits).to eq([])
+    end
+
     it 'raises EncodeError for text that is too long, before encoding or waiting' do
       expect { transmitter.transmit('THIS TEXT IS FAR TOO LONG FOR FT8', frequency: 1500, parity: :even) }
         .to raise_error(Jugo::Message::EncodeError)

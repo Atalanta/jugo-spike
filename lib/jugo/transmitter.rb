@@ -17,9 +17,11 @@ module Jugo
       @tolerance = tolerance
     end
 
-    def transmit(text, frequency:, parity:)
+    def transmit(text, frequency:, parity: nil, slot: nil)
+      raise ArgumentError, 'pass a slot or a parity' if slot.nil? && parity.nil?
+
       message = Message.encode(text)
-      slot = Slot.following(@clock.now, parity: parity, duration: @mode.slot_duration)
+      slot ||= Slot.following(@clock.now, parity: parity, duration: @mode.slot_duration)
 
       Dir.mktmpdir('jugo') do |directory|
         path = File.join(directory, 'tx.wav')
