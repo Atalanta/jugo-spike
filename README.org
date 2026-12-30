@@ -1,0 +1,4 @@
+* Jugo - Amateur Radio in Ruby, 15 seconds at a time
+
+Jugo provides a Ruby interface to FT8, listening for radio transmissions and representing received signals as Ruby objects that can be queried and manipulated.
+
