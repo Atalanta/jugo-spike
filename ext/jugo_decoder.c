@@ -1,5 +1,6 @@
 #include "jugo_decoder.h"
 
+#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -14,6 +15,11 @@ enum {
     LDPC_ITERATIONS = 25,
     OVERSAMPLING = 2
 };
+
+_Static_assert(sizeof(jugo_decode_t) == 20, "jugo_decode_t must be 20 bytes");
+_Static_assert(offsetof(jugo_decode_t, payload) == 0, "payload must be at offset 0");
+_Static_assert(offsetof(jugo_decode_t, frequency_hz) == 12, "frequency_hz must be at offset 12");
+_Static_assert(offsetof(jugo_decode_t, time_offset_s) == 16, "time_offset_s must be at offset 16");
 
 static int already_decoded(const jugo_decode_t *out, int count, const ftx_message_t *message)
 {
