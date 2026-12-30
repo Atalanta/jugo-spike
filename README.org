@@ -32,6 +32,52 @@ end
 
 Every decode from ~listen~ has the slot in which it was received. FT8 stations alternate slots. Even slots start at :00 and :30, and odd slots start at :15 and :45.
 
+** Receiving FT4
+
+Build the receiver with ~mode: :ft4~ and call ~listen~. FT4 slots last 7.5 seconds. Even slots start at :00, :15, :30, and :45, and odd slots start at :07.5, :22.5, :37.5, and :52.5.
+
+#+begin_src ruby
+source   = Jugo::AlsaAudioSource.new(device: 'plughw:0,0')
+receiver = Jugo::Receiver.new(audio_source: source, mode: :ft4)
+
+decodes = receiver.listen
+
+decodes.each do |decode|
+  puts "#{decode.slot.parity} #{decode.frequency.round} #{decode.snr.round} #{decode.message.text}"
+end
+#+end_src
+
+Tune the radio to an FT4 frequency, such as 14.080 MHz USB on 20 m. ~listen~ waits for the next 7.5 second boundary and records the first 7.1 seconds of the slot. Decoding takes about 5 ms, so a loop of ~listen~ calls receives consecutive slots. FT8 stays the default, and the receiver, the decoder, and ~Jugo::Slot~ accept ~mode: :ft4~ or ~duration: 7.5~.
+
+A recording decodes the same way. This session ran in the repository root with the recordings that ~spec/fixtures/ft4~ describes:
+
+#+begin_example
+[1] pry(main)> require 'jugo'
+=> true
+[2] pry(main)> decodes = Jugo::Decoder.new(mode: :ft4).decode('spec/fixtures/ft4/reply_800hz_snr-14.wav')
+=> [#<data Jugo::Decode
+  message=#<Jugo::Message "G4ABC 2E0IHM -12">,
+  frequency=802.0833129882812,
+  time_offset=0.6959999799728394,
+  snr=-13.332756996154785,
+  slot=nil>]
+[3] pry(main)> decodes.map { |decode| [decode.message.text, decode.frequency.round, decode.snr.round] }
+=> [["G4ABC 2E0IHM -12", 802, -13]]
+[4] pry(main)> Jugo::Slot.following(Time.utc(2026, 12, 30, 12, 0, 22), duration: 7.5)
+=> #<data Jugo::Slot start=2026-12-30 12:00:22.5 UTC, duration=7.5>
+[5] pry(main)> Jugo::Slot.following(Time.utc(2026, 12, 30, 12, 0, 22), duration: 7.5).parity
+=> :odd
+#+end_example
+
+FT4 reception has these limits:
+
+- Live FT4 reception is unverified on hardware. The decoder is verified on three recordings from the WSJT-X simulator, each holding one signal in white noise, and no recording of an on-air FT4 signal has been tested.
+- The SNR keeps the FT8 constants. On the three simulator recordings it reads 0.6 to 1.6 dB above the simulator setting, and the FT4 estimator has no further calibration or testing.
+- The meaning of ~time_offset~ for FT4 is unvalidated.
+- The FT4 slot parity counts 7.5 second slots from :00, as FT8 does. It is unchecked against the even and odd setting in WSJT-X.
+- A recording longer than the slot raises ~Jugo::Decoder::DecodeError~. A 15 second FT8 recording decoded with ~mode: :ft4~ raises it.
+- FT4 transmission is not implemented. ~Jugo::Transmitter~ sends FT8 only.
+
 ** Transmitting
 
 Live reception and transmission are verified on 17 metres, using a Yaesu FT-818ND and a SignaLink USB interface. Eleven stations in five countries reported the signal, the furthest about 2,100 km away. Seven of them reported a frequency within 1 Hz of the intended one. The spectral cleanliness of the signal and the delay between playback and transmission are unmeasured.
