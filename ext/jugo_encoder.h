@@ -3,6 +3,11 @@
 
 #include <stdint.h>
 
-int jugo_encode_wav(const uint8_t *payload, float frequency_hz, float level, const char *path);
+enum {
+    JUGO_ENCODE_FT8 = 0,
+    JUGO_ENCODE_FT4 = 1
+};
+
+int jugo_encode_wav(const uint8_t *payload, int protocol, float frequency_hz, float level, const char *path);
 
 #endif
