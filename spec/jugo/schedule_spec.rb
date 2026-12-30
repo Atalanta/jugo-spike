@@ -1,0 +1,82 @@
+require 'support/fake_clock'
+
+RSpec.describe Jugo::Schedule do
+  subject(:schedule) do
+    described_class.new(
+      qso: qso,
+      receiver: receiver,
+      transmitter: transmitter,
+      clock: clock,
+      frequency: 1500,
+      their_slot: their_slot
+    )
+  end
+
+  let(:qso) { Jugo::Qso.new(their_call: 'G4ABC', our_call: '2E0IHM', our_grid: 'IO90') }
+  let(:clock) { FakeClock.new(Time.utc(2019, 11, 11, 11, 1, 22)) }
+  let(:their_slot) { Jugo::Slot.new(start: Time.utc(2019, 11, 11, 11, 1, 0)) }
+  let(:receiver) { ScriptedReceiver.new(clock: clock, receptions: receptions) }
+  let(:transmitter) { ScriptedTransmitter.new(clock: clock) }
+  let(:receptions) do
+    [
+      [copy('2E0IHM G4ABC -19', -8.2)],
+      [copy('2E0IHM G4ABC RR73', -6.0)]
+    ]
+  end
+
+  def copy(text, snr)
+    Struct.new(:message, :snr).new(Struct.new(:text).new(text), snr)
+  end
+
+  it 'completes the contact on the parity opposite the CQ' do
+    result = schedule.run
+
+    expect(result).to be_completed
+    expect(transmitter.sent.map { |sent| sent[:text] }).to eq([
+      'G4ABC 2E0IHM IO90',
+      'G4ABC 2E0IHM R-08',
+      'G4ABC 2E0IHM 73'
+    ])
+    expect(transmitter.sent.map { |sent| sent[:frequency] }).to eq([1500, 1500, 1500])
+    expect(transmitter.sent.map { |sent| sent[:slot].start }).to eq([
+      Time.utc(2019, 11, 11, 11, 1, 45),
+      Time.utc(2019, 11, 11, 11, 2, 15),
+      Time.utc(2019, 11, 11, 11, 2, 45)
+    ])
+    expect(receiver.slots.map(&:start)).to eq([
+      Time.utc(2019, 11, 11, 11, 2, 0),
+      Time.utc(2019, 11, 11, 11, 2, 30)
+    ])
+  end
+end
+
+class ScriptedReceiver
+  attr_reader :slots
+
+  def initialize(clock:, receptions:)
+    @clock = clock
+    @receptions = receptions.dup
+    @slots = []
+  end
+
+  def listen(slot)
+    @slots << slot
+    @clock.advance(slot.start - @clock.now)
+    Jugo::Reception.new(slot: slot, decodes: @receptions.shift || [])
+  end
+end
+
+class ScriptedTransmitter
+  attr_reader :sent
+
+  def initialize(clock:)
+    @clock = clock
+    @sent = []
+  end
+
+  def transmit(text, frequency:, slot:)
+    @sent << { text: text, frequency: frequency, slot: slot }
+    @clock.advance(slot.start - @clock.now)
+    slot
+  end
+end
