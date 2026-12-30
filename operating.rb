@@ -2,9 +2,20 @@
 @grid = 'IO90'
 @frequency = 1500
 @parity = :even
+@heard = {}
+
+def listen
+  decodes = @rx.listen
+  decodes.each { |d| @heard[d.message.text.split[1]] = d }
+  decodes
+end
+
+def snr(decode)
+  decode.snr.round
+end
 
 def cqs
-  @cqs = @rx.listen.select do |d|
+  @cqs = listen.select do |d|
     d.message.text.start_with?('CQ')
   end
 
@@ -15,17 +26,29 @@ def cqs
 end
 
 def mine
-  @replies = @rx.listen.select do |d|
-    d.message.text.split.first == @call
-  end
+  puts "RX requested: #{Time.now.utc}"
 
-  @replies.each { |d| puts d.message.text }
+  decodes = listen
+
+  puts "RX finished: #{Time.now.utc}"
+  puts "RX slot: #{decodes.slot.inspect}"
+  puts "RX count: #{decodes.size}"
+
+  decodes.each { |d| puts d.message.text }
+
   nil
 end
 
 def say(text)
-  puts "TX: #{text}"
-  @tx.transmit(text, frequency: @frequency, parity: @parity)
+  puts "TX requested: #{Time.now.utc}"
+  puts "TX parity: #{@parity}"
+  puts "TX message: #{text}"
+
+  slot = @tx.transmit(text, frequency: @frequency, parity: @parity)
+
+  puts "TX slot: #{slot.inspect}"
+  puts "TX finished: #{Time.now.utc}"
+
   mine
 end
 
@@ -35,23 +58,60 @@ end
 
 def answer(number)
   raise ArgumentError unless number.is_a?(Integer) && number.positive?
+
   decode = @cqs.fetch(number - 1)
-  fields = decode.message.text.split
+  station = Jugo::Cq.station(decode.message.text)
+  raise 'Select a CQ' unless station
 
-  raise "Select a standard CQ with locator" unless
-    fields.size == 3 && fields.last.match?(/\A[A-R]{2}\d{2}\z/)
-
-  @station = fields[1]
+  @station = station
   @parity = decode.slot.next.parity
-  say("#{@station} #{@call} #{@grid}")
+  qso = Jugo::Qso.new(their_call: station, our_call: @call, our_grid: @grid)
+  result = Jugo::Schedule.new(
+    qso: qso,
+    receiver: @rx,
+    transmitter: @tx,
+    clock: clock,
+    frequency: @frequency,
+    their_slot: decode.slot
+  ).run { |step| puts step_line(step) }
+
+  puts contact_line(result, station)
+  nil
+end
+
+def clock
+  @clock ||= Jugo::Clock.new
+end
+
+def step_line(step)
+  when_ = step.slot.start.utc.strftime('%H:%M:%S.%L')
+  case step.action
+  when :transmit
+    "TX #{step.slot.parity} #{when_} #{step.text}"
+  when :receive
+    heard = step.texts.empty? ? '(nothing from the station)' : step.texts.join(', ')
+    "RX #{step.slot.parity} #{when_} #{heard}"
+  else
+    "missed #{step.slot.parity} #{when_}"
+  end
+end
+
+def contact_line(result, station)
+  if result.completed?
+    "Completed with #{station}"
+  elsif result.abandoned?
+    "Abandoned #{station}"
+  else
+    "Terminated #{station}"
+  end
 end
 
 def report(station)
-  say("#{station} #{@call} #{format('%+03d', rand(-22..-5))}")
+  say("#{station} #{@call} #{format('%+03d', snr(@heard.fetch(station)))}")
 end
 
 def roger(station)
-  say("#{station} #{@call} R#{format('%+03d', rand(-22..-5))}")
+  say("#{station} #{@call} R#{format('%+03d', snr(@heard.fetch(station)))}")
 end
 
 def rr73(station)

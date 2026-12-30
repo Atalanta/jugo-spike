@@ -4,9 +4,7 @@ Jugo returns the text of each message and leaves its meaning to the caller. This
 
 ** A CQ without a locator
 
-A live FT4 listen on 20 m on 2026-12-30 decoded ~CQ 9A60CBM~. The message has a callsign and no locator. The ~answer~ helper in ~operating.rb~ accepts only a CQ with three fields whose last field is a locator, so it rejects this message. ~operating.rb~ is unchanged.
-
-A semantics layer needs to treat the locator of a CQ as optional.
+A live FT4 listen on 20 m on 2026-12-30 decoded ~CQ 9A60CBM~. The message has a callsign and no locator. ~answer~ in ~operating.rb~ now accepts that CQ, and a directed ~CQ DX~, by reading the station from the text. A semantics layer still has to treat the locator as optional for every other message form.
 
 ** Callsigns
 
