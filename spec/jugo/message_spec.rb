@@ -24,4 +24,17 @@ RSpec.describe Jugo::Message do
       expect(described_class.encode(text).text).to eq(text)
     end
   end
+
+  describe '#payload' do
+    it 'is frozen' do
+      expect(described_class.from_payload(payload.dup).payload).to be_frozen
+    end
+
+    it 'is unaffected by later changes to the string it was built from' do
+      source = payload.dup
+      message = described_class.from_payload(source)
+      source.setbyte(0, 255)
+      expect(message.payload).to eq(payload)
+    end
+  end
 end
