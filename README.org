@@ -2,3 +2,26 @@
 
 Jugo provides a Ruby interface to FT8, listening for radio transmissions and representing received signals as Ruby objects that can be queried and manipulated.
 
+** Exploring with Pry
+
+Jugo is meant to be explored interactively. The Nix dev shell provides [[https://pry.github.io][Pry]], which gives a Ruby session with object introspection, source browsing and the ability to change the session's context to one object.
+
+#+begin_src sh
+nix develop
+pry -I lib
+#+end_src
+
+#+begin_example
+[1] pry(main)> require 'jugo'
+[2] pry(main)> message = Jugo::Message.encode('CQ 2E0IHM IO90')
+[3] pry(main)> message.text
+=> "CQ 2E0IHM IO90"
+[4] pry(main)> cd message
+[5] pry(#<Jugo::Message>):1> ls
+#+end_example
+
+** Running the specs
+
+#+begin_src sh
+nix develop -c rspec
+#+end_src
