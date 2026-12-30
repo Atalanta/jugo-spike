@@ -49,6 +49,35 @@ RSpec.describe Jugo::Receiver do
       expect(reception.slot).to eq(slot)
     end
 
+    it 'records nothing when the given slot has already been missed' do
+      slot = Jugo::Slot.new(start: clock.now - 1)
+
+      expect { receiver.listen(slot) }.to raise_error(Jugo::Receiver::MissedSlot)
+      expect(audio_source.slots).to be_empty
+      expect(clock.waits).to eq([])
+    end
+
+    context 'when the clock wakes at the tolerance limit for the given slot' do
+      let(:clock) { FakeClock.new(Time.utc(2019, 11, 11, 11, 1, 22), wake_offsets: [0.25]) }
+      let(:slot) { Jugo::Slot.new(start: next_slot_start) }
+
+      it 'records the slot' do
+        expect(receiver.listen(slot).slot).to eq(slot)
+        expect(audio_source.slots).to eq([slot])
+      end
+    end
+
+    context 'when the clock wakes beyond the tolerance for the given slot' do
+      let(:clock) { FakeClock.new(Time.utc(2019, 11, 11, 11, 1, 22), wake_offsets: [0.251]) }
+      let(:slot) { Jugo::Slot.new(start: next_slot_start) }
+
+      it 'records nothing and does not choose a later slot' do
+        expect { receiver.listen(slot) }.to raise_error(Jugo::Receiver::MissedSlot)
+        expect(audio_source.slots).to be_empty
+        expect(clock.waits).to eq([slot.start])
+      end
+    end
+
     context 'when the slot contains no signals' do
       subject(:receiver) do
         described_class.new(clock: clock, audio_source: audio_source, decoder: decoder)
