@@ -6,7 +6,7 @@ This directory records how Jugo's ~Decode#snr~ was chosen. ~run.sh~ regenerates 
 nix develop -c experiments/snr/run.sh /tmp/snr-work
 #+end_src
 
-The run takes about 40 seconds on 12 cores. It writes ~report.txt~ and three scatter plots into the work directory. Copies of the committed results are in ~results/~.
+The run takes about 20 minutes on 12 cores, most of it in WSJT-X's =jt9=. It writes ~report.txt~ and three scatter plots into the work directory. Copies of the committed results are in ~results/~.
 
 ** Result
 
@@ -29,13 +29,33 @@ The measured noise is the mean noise power, so the estimate subtracts the noise 
 
 A signal 14 dB louder than the target, 50 Hz away, moves the estimate by at most 0.4 dB. Estimators that take the noise from the bins beside the signal read 2 to 4 dB lower in the same test. ~ft8_lib~ does not decode a target within 25 Hz of such a signal.
 
-** Disagreement with WSJT-X
+** WSJT-X on the same signals
 
-On the shipped recordings the estimate reads 10.65 dB above the WSJT-X value on average, with a standard deviation of 5.6 dB across 894 decodes. The recordings from the busy 20 m band read 12.0 dB above, and the two other sets read 7.3 dB above. The correlation is 0.85.
+The first comparison used the =.txt= files that ship with the recordings. A later run gave WSJT-X 3.0.2 (=jt9=) the same recordings, Jugo's synthetic signals, signals from its own simulator (=ft8sim=), and synthetic signals injected into real recorded noise. These results come from that run.
 
-The cause is unmeasured. Neither the mean difference nor the 5.6 dB spread is explained. Synthetic white noise does not show them, so a property of the real recordings produces them. One candidate is noise that varies across the audio passband, which the lower quartile baseline follows differently from WSJT-X. This investigation did not test that candidate and did not read the WSJT-X source.
+*** Jugo and WSJT-X agree on white noise
 
-A fitted offset would bring the mean difference to zero. The difference is 7.3 dB for two recording sets and 12.0 dB for the third, so one offset would be wrong for some of them. ~snr~ keeps the physical definition, and a reader who wants the WSJT-X convention can subtract an offset.
+On Jugo's synthetic signals =jt9= reports the true SNR exactly, in whole dB, from -12 dB to +10 dB, and within 0.2 dB on average from -20 dB to -14 dB. Jugo reads 0.2 to 0.3 dB high on the same files, whose frequencies sit on bin centres. On =ft8sim= signals =jt9= reads the nominal SNR and Jugo reads 0.1 to 0.45 dB high. The calibration difference between the two decoders on white noise is therefore about 0.3 dB.
+
+*** The shipped reference differs from WSJT-X 3.0.2
+
+On the shipped recordings =jt9= 3.0.2 reads 6.6 dB above the =.txt= reference files, with a standard deviation of 3.8 dB. The reference files come from an older WSJT-X version. The 10.5 dB difference between Jugo and those files splits into 6.6 dB between the WSJT-X versions and 4.0 dB between Jugo and 3.0.2, with a standard deviation of 5.3 dB. The correlation between Jugo and =jt9= is 0.88.
+
+The 4.0 dB varies by recording set: 4.8 dB for the busy 20 m band, 5.2 dB for the 191111 set, and 1.1 dB for the WebSDR set.
+
+*** Real noise moves the offset
+
+The injection experiment adds the same synthetic signal at known amplitude to real recorded noise. Jugo's SNR minus =jt9='s SNR averages 5.6 dB over levels from -12 dB to +8 dB, with a standard deviation of 6.2 dB across decodes. Averaged per base recording it runs from -2.5 dB to +18.7 dB across nine recordings. Both decoders follow the injected level with a slope close to 1, so the offset depends on the recording and not on the signal.
+
+The experiment's nominal SNR uses a time-median noise density that this investigation measured with an FFT. Jugo reads 12.5 dB above that nominal and =jt9= reads 7 dB above it, with spreads of 10 to 12 dB. The nominal is therefore a poor truth for real noise, and only the difference between the decoders is informative.
+
+*** Sensitivity
+
+WSJT-X decodes weaker signals. At -20 dB =jt9= decodes 93 of 96 Jugo signals and Jugo decodes 18. At -21 dB the counts are 47 of 80 and none. A target 12.5 to 25 Hz from a +14 dB neighbour decodes in =jt9= and not in Jugo.
+
+*** What the evidence leaves open
+
+White noise shows no calibration difference, and real noise shows differences of -2.5 to +18.7 dB by recording. The cause of that dependence is unmeasured. Band occupancy, non-white noise, and the definition of noise are all candidates, and this investigation has not separated them. Until it does, the SNR is experimental.
 
 ** Other estimators
 
@@ -52,7 +72,8 @@ The investigation found one result outside its scope. ~time_offset~ is the symbo
 
 ** Files
 
-- ~run.sh~ builds the probe, generates the signals, runs everything and writes the report.
+- ~run.sh~ builds the probe, generates the signals, runs Jugo's probe and =jt9= over them, and writes the report.
+- ~jt9.sh~ runs WSJT-X's =jt9= decoder on one recording, with one thread so that parallel runs do not compete.
 - ~probe.c~ decodes a recording with the production parameters and prints the measurements of every estimator.
 - ~signals.rb~ encodes the clean signals with ~Jugo::Encoder~.
 - ~synthesize.py~ adds Gaussian noise at known SNR, and mixes a target with a neighbouring signal.

@@ -46,12 +46,12 @@ R4 refined, time-med, flank    [-23,-12) bias  +1.2 sd  6.6 | [-12,-2) bias  -1.
 
 Lower-quartile baseline against the true noise power (noise-only recordings)
 ----------------------------------------------------------------------------
-17760 measurements: mean -2.099 dB, sd 0.165 dB, median -2.132 dB
-  freq_offset [  0, 24): n=  960 mean -2.071 sd 0.226
-  freq_offset [ 24, 60): n= 1440 mean -2.094 sd 0.165
-  freq_offset [ 60,360): n=12000 mean -2.102 sd 0.158
-  freq_offset [360,400): n= 1920 mean -2.098 sd 0.151
-  freq_offset [400,450): n= 1440 mean -2.097 sd 0.182
+17760 measurements: mean -2.096 dB, sd 0.168 dB, median -2.132 dB
+  freq_offset [  0, 24): n=  960 mean -2.080 sd 0.226
+  freq_offset [ 24, 60): n= 1440 mean -2.107 sd 0.147
+  freq_offset [ 60,360): n=12000 mean -2.093 sd 0.167
+  freq_offset [360,400): n= 1920 mean -2.102 sd 0.156
+  freq_offset [400,450): n= 1440 mean -2.113 sd 0.171
   median over time alone would sit -1.592 dB below the mean for exponential power
 
 Noise subtraction and decode threshold (production estimator, grid frequencies)
@@ -145,3 +145,82 @@ all recordings: n=894 bias +10.65 dB, sd 5.61 dB, median +10.35 dB
   websdr    n=187 bias +7.28 dB, sd 4.34 dB
 
 Time offset (a separate finding): decode time_offset minus (WSJT-X dt + 0.5 s): mean 0.157 s, sd 0.038 s
+
+Two WSJT-X versions and Jugo on the real recordings
+---------------------------------------------------
+780 decodes found by Jugo, by the shipped WSJT-X reference and by jt9 3.0.2
+difference                            bias     sd  median
+Jugo - shipped reference            +10.53   5.54  +10.24
+Jugo - jt9 3.0.2                     +3.95   5.27   +3.24
+jt9 3.0.2 - shipped reference        +6.58   3.83   +7.00
+correlations: Jugo and jt9 0.88, jt9 and shipped 0.94, Jugo and shipped 0.85
+  20m_busy  n=536  Jugo - jt9 +4.78 (sd 5.54)   jt9 - shipped +7.18 (sd 3.64)
+  191111    n= 62  Jugo - jt9 +5.16 (sd 4.02)   jt9 - shipped +2.58 (sd 2.98)
+  websdr    n=182  Jugo - jt9 +1.11 (sd 3.52)   jt9 - shipped +6.16 (sd 3.75)
+
+Jugo and WSJT-X 3.0.2 on Jugo synthetic signals (white noise, known SNR)
+------------------------------------------------------------------------
+  SNR  sent | Jugo: decoded  bias  sd        | jt9 3.0.2: decoded  bias  sd  
+  -24    16 |     0       -     -            |     0       -     -           
+  -22    96 |     0       -     -            |    13   +0.62  0.49           
+  -21    80 |     0       -     -            |    47   +0.26  0.52           
+  -20    96 |    18   +0.68  0.35            |    93   +0.20  0.40           
+  -19    80 |    42   +0.40  0.34            |    81   +0.06  0.81           
+  -18    96 |    91   +0.33  0.37            |    96   +0.15  0.38           
+  -17    80 |    80   +0.29  0.35            |    80   +0.11  0.39           
+  -16    96 |    96   +0.24  0.33            |    96   +0.04  0.20           
+  -14    16 |    16   +0.32  0.28            |    16   +0.06  0.24           
+  -12    16 |    16   +0.25  0.22            |    16   +0.00  0.00           
+  -10    16 |    16   +0.27  0.23            |    16   +0.00  0.00           
+   -8    16 |    16   +0.26  0.25            |    16   +0.00  0.00           
+   -6    16 |    16   +0.30  0.11            |    16   +0.00  0.00           
+   -4    16 |    16   +0.27  0.19            |    16   +0.00  0.00           
+   -2    16 |    16   +0.21  0.19            |    16   +0.00  0.00           
+   +0    16 |    16   +0.31  0.21            |    16   +0.00  0.00           
+   +2    16 |    16   +0.23  0.17            |    16   +0.00  0.00           
+   +4    16 |    16   +0.20  0.23            |    16   +0.00  0.00           
+   +6    16 |    16   +0.30  0.25            |    16   +0.00  0.00           
+   +8    16 |    16   +0.25  0.22            |    16   +0.00  0.00           
+  +10    16 |    16   +0.24  0.25            |    16   +0.00  0.00           
+
+Jugo and WSJT-X 3.0.2 on signals from the WSJT-X simulator (ft8sim)
+-------------------------------------------------------------------
+  SNR  sent | Jugo: decoded  bias  sd        | jt9 3.0.2: decoded  bias  sd  
+  -20     5 |     0       -     -            |     5   +0.00  0.00           
+  -18     5 |     5   +0.16  0.16            |     5   +0.00  0.00           
+  -16     5 |     5   +0.12  0.27            |     5   +0.20  0.40           
+  -14     5 |     5   +0.24  0.28            |     5   +0.00  0.00           
+  -12     5 |     5   +0.26  0.35            |     5   +0.00  0.00           
+   -8     5 |     5   +0.23  0.25            |     5   +0.00  0.00           
+   -4     5 |     5   +0.45  0.20            |     5   +0.00  0.00           
+   +0     5 |     5   +0.31  0.24            |     5   +0.00  0.00           
+   +4     5 |     5   +0.30  0.27            |     5   +0.00  0.00           
+
+A loud neighbour (+6 dB) beside a target at -8 dB, WSJT-X 3.0.2 alongside Jugo
+------------------------------------------------------------------------------
+offset   Jugo error (dB)    jt9 error (dB)    
+-200.0    +0.33 (n=4)        +0.00 (n=4)      
+-100.0    -0.10 (n=4)        +0.00 (n=4)      
+-50.0     +0.02 (n=4)        +0.00 (n=4)      
+-25.0    not decoded         +0.00 (n=4)      
+-12.5    not decoded         +0.50 (n=4)      
++12.5    not decoded         -0.25 (n=4)      
++25.0    not decoded         +0.00 (n=4)      
++50.0     +0.05 (n=4)        +0.00 (n=4)      
++100.0    +0.32 (n=4)        +0.00 (n=4)      
++200.0    +0.11 (n=4)        +0.00 (n=4)      
+
+Synthetic signals injected into real recorded band noise
+--------------------------------------------------------
+Nominal SNR uses the time-median noise density within 150 Hz of the signal, measured on the recording with an FFT.
+  SNR  sent | Jugo: decoded bias sd      | jt9: decoded bias sd       | Jugo - jt9 (both decoded)
+  -20    14 |     8 +21.00 10.06         |    11  +9.73 10.03         |  +7.25 sd 5.73 (n=8)
+  -16    14 |    13 +13.06 12.41         |    13  +8.62  9.67         |  +5.05 sd 6.01 (n=12)
+  -12    14 |    13 +12.77 12.42         |    14  +7.57  9.96         |  +4.92 sd 5.88 (n=13)
+   -8    14 |    14 +12.63 12.00         |    14  +7.21 10.30         |  +5.42 sd 6.17 (n=14)
+   -4    14 |    14 +12.51 12.03         |    14  +7.14 10.54         |  +5.36 sd 6.19 (n=14)
+   +0    14 |    14 +12.42 11.94         |    14  +7.00 10.41         |  +5.42 sd 6.12 (n=14)
+   +4    14 |    14 +12.39 11.95         |    14  +6.79 10.21         |  +5.61 sd 6.06 (n=14)
+   +8    14 |    14 +11.58 10.35         |    14  +6.29  8.92         |  +5.29 sd 6.19 (n=14)
+
+Jugo - jt9 for levels >= -12 dB, averaged per base recording: mean +5.58 dB, sd across 9 recordings 6.44 dB, range -2.49 to +18.70

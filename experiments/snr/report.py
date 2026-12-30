@@ -228,6 +228,129 @@ def production_against_wsjtx(pairs, reference, estimates):
     print('\nTime offset (a separate finding): decode time_offset minus (WSJT-X dt + 0.5 s): mean %.3f s, sd %.3f s' % (offsets.mean(), offsets.std()))
 
 
+INJECTED = {600: 'CQ 2E0IHM IO90', 1100: 'CQ DX K1ABC FN42', 1650: 'G4ABC 2E0IHM -10', 2200: '2E0IHM G4ABC R-12', 2700: 'G4ABC 2E0IHM RR73'}
+
+
+def load_jt9():
+    decodes = {}
+    for line in open('jt9.tsv'):
+        name, text = line.rstrip('\n').split('\t')
+        m = re.match(r'\s*(\d+)\s+(-?\d+)\s+(-?[\d.]+)\s+(\d+)\s+~\s+(.*?)\s*$', text)
+        if m:
+            decodes.setdefault(name, []).append(dict(snr=int(m.group(2)), freq=float(m.group(4)), text=m.group(5)))
+    return decodes
+
+
+def find(candidates, frequency, text):
+    for c in candidates:
+        if abs(c['freq'] - frequency) <= 4 and normal(c['text']).startswith(normal(text)):
+            return c
+    return None
+
+
+def by_file(rows):
+    grouped = {}
+    for r in rows:
+        grouped.setdefault(r['file'], []).append(r)
+    return grouped
+
+
+def versions_on_real(jt9):
+    heading('Two WSJT-X versions and Jugo on the real recordings')
+    pairs, _, _ = matched(load_probe('probe.tsv'))
+    rows = []
+    for p in [p for p in pairs if p['ref'] > -24]:
+        q = find(jt9.get(p['file'], []), p['freq'], p['text'].replace('<...>', ''))
+        if q:
+            rows.append((p, q))
+    j = np.array([production(p) for p, q in rows])
+    w = np.array([q['snr'] for p, q in rows], float)
+    shipped = np.array([p['ref'] for p, q in rows], float)
+    print('%d decodes found by Jugo, by the shipped WSJT-X reference and by jt9 3.0.2' % len(rows))
+    print('%-34s %7s %6s %7s' % ('difference', 'bias', 'sd', 'median'))
+    for name, d in [('Jugo - shipped reference', j - shipped), ('Jugo - jt9 3.0.2', j - w), ('jt9 3.0.2 - shipped reference', w - shipped)]:
+        print('%-34s %+7.2f %6.2f %+7.2f' % (name, d.mean(), d.std(), np.median(d)))
+    print('correlations: Jugo and jt9 %.2f, jt9 and shipped %.2f, Jugo and shipped %.2f' % (np.corrcoef(j, w)[0, 1], np.corrcoef(w, shipped)[0, 1], np.corrcoef(j, shipped)[0, 1]))
+    for group in ['20m_busy', '191111', 'websdr']:
+        m = np.array([p['group'] == group for p, q in rows])
+        print('  %-9s n=%3d  Jugo - jt9 %+5.2f (sd %.2f)   jt9 - shipped %+5.2f (sd %.2f)' % (
+            group, m.sum(), (j - w)[m].mean(), (j - w)[m].std(), (w - shipped)[m].mean(), (w - shipped)[m].std()))
+
+
+def table_by_level(title, probe_rows, jt9, sent, truth, name_filter=lambda r: True):
+    heading(title)
+    print('%5s %5s | %-30s | %-30s' % ('SNR', 'sent', 'Jugo: decoded  bias  sd', 'jt9 3.0.2: decoded  bias  sd'))
+    levels = sorted(set(truth(f) for f in sent))
+    for level in levels:
+        files = [f for f in sent if truth(f) == level]
+        jugo, other = [], []
+        for f in files:
+            jugo += [production(r) - level for r in by_file(probe_rows).get(f, []) if name_filter(r)]
+            other += [q['snr'] - level for q in jt9.get(f, []) if name_filter(q)]
+        def cell(values):
+            return '%5d  %+6.2f %5.2f' % (len(values), np.mean(values), np.std(values)) if values else '%5d       -     -' % 0
+        print('%+5d %5d | %-30s | %-30s' % (level, len(files), cell(jugo), cell(other)))
+
+
+def synthetic_with_jt9(jt9):
+    sent = [l.strip() for l in open('synth.txt')] + [l.strip() for l in open('thresh_near.txt')]
+    probe = load_probe('synth.tsv') + load_probe('thresh.tsv')
+    table_by_level('Jugo and WSJT-X 3.0.2 on Jugo synthetic signals (white noise, known SNR)', probe, jt9, sent, lambda f: truth_of({'file': f}))
+
+
+def simulator(jt9):
+    sent = [l.strip() for l in open('ft8sim.txt')]
+    probe = load_probe('ft8sim.tsv')
+    table_by_level('Jugo and WSJT-X 3.0.2 on signals from the WSJT-X simulator (ft8sim)', probe, jt9, sent, lambda f: truth_of({'file': f}))
+
+
+def neighbour_with_jt9(jt9):
+    heading('A loud neighbour (+6 dB) beside a target at -8 dB, WSJT-X 3.0.2 alongside Jugo')
+    probe = by_file(load_probe('inter.tsv'))
+    print('%-8s %-18s %-18s' % ('offset', 'Jugo error (dB)', 'jt9 error (dB)'))
+    for offset in [-200, -100, -50, -25, -12.5, 12.5, 25, 50, 100, 200]:
+        jugo, other = [], []
+        for seed in range(4):
+            name = [f for f in probe if os.path.basename(f) == 'd%+06.1f_%d.wav' % (offset, seed)]
+            path = name[0] if name else None
+            for r in probe.get(path, []):
+                if r['text'].startswith('CQ 2E0IHM'):
+                    jugo.append(production(r) + 8)
+            for f in jt9:
+                if os.path.basename(f) == 'd%+06.1f_%d.wav' % (offset, seed):
+                    other += [q['snr'] + 8 for q in jt9[f] if q['text'].startswith('CQ 2E0IHM')]
+        cell = lambda v: '%+6.2f (n=%d)' % (np.mean(v), len(v)) if v else 'not decoded'
+        print('%-8s %-18s %-18s' % ('%+.1f' % offset, cell(jugo), cell(other)))
+
+
+def injection(jt9):
+    heading('Synthetic signals injected into real recorded band noise')
+    print('Nominal SNR uses the time-median noise density within 150 Hz of the signal, measured on the recording with an FFT.')
+    probe = by_file(load_probe('inject.tsv'))
+    files = [l.strip() for l in open('inject.txt')]
+    records = []
+    for f in files:
+        m = re.search(r'r(\d+)_f(\d+)_s([+-]\d+)\.wav', f)
+        frequency, level = int(m.group(2)), int(m.group(3))
+        text = INJECTED[frequency]
+        jugo = find(probe.get(f, []), frequency, text)
+        other = find(jt9.get(f, []), frequency, text)
+        records.append((level, int(m.group(1)), jugo, other))
+    print('%5s %5s | %-26s | %-26s | %s' % ('SNR', 'sent', 'Jugo: decoded bias sd', 'jt9: decoded bias sd', 'Jugo - jt9 (both decoded)'))
+    for level in sorted({r[0] for r in records}):
+        selected = [r for r in records if r[0] == level]
+        jugo = [production(r[2]) - level for r in selected if r[2]]
+        other = [r[3]['snr'] - level for r in selected if r[3]]
+        both = [production(r[2]) - r[3]['snr'] for r in selected if r[2] and r[3]]
+        cell = lambda v: '%5d %+6.2f %5.2f' % (len(v), np.mean(v), np.std(v)) if v else '%5d' % 0
+        print('%+5d %5d | %-26s | %-26s | %s' % (level, len(selected), cell(jugo), cell(other), '%+6.2f sd %.2f (n=%d)' % (np.mean(both), np.std(both), len(both)) if both else '-'))
+    both = [(production(r[2]) - r[3]['snr'], r[1], r[0]) for r in records if r[2] and r[3] and r[0] >= -12]
+    recordings = sorted({b[1] for b in both})
+    spread = [np.mean([b[0] for b in both if b[1] == k]) for k in recordings]
+    print('\nJugo - jt9 for levels >= -12 dB, averaged per base recording: mean %+.2f dB, sd across %d recordings %.2f dB, range %+.2f to %+.2f' % (
+        np.mean(spread), len(spread), np.std(spread), min(spread), max(spread)))
+
+
 def main():
     pairs, reference_rows, unmatched, reference, estimates, is_test, groups = real_recordings()
     synthetic = synthetic_grid()
@@ -238,6 +361,12 @@ def main():
     signal_loss()
     interference()
     production_against_wsjtx(pairs, reference, estimates)
+    jt9 = load_jt9()
+    versions_on_real(jt9)
+    synthetic_with_jt9(jt9)
+    simulator(jt9)
+    neighbour_with_jt9(jt9)
+    injection(jt9)
     draw(pairs, reference, estimates, is_test, synthetic)
     production_scatter(pairs, reference, estimates)
 

@@ -1,9 +1,12 @@
 import glob
+import math
 import os
 import sys
 import wave
 
 import numpy as np
+
+from lib import oracle_rows, real_wavs
 
 SAMPLE_RATE = 12000
 SIGMA = 0.1
@@ -83,6 +86,40 @@ def interference_set(rng):
     save(listing, 'inter.txt')
 
 
+INJECTION_FREQUENCIES = [600, 1100, 1650, 2200, 2700]
+INJECTION_LEVELS = [-20, -16, -12, -8, -4, 0, 4, 8]
+FREE_DISTANCE_HZ = 100
+
+
+def noise_psd(samples, frequency):
+    window = np.hanning(3840)
+    frames = [samples[i:i + 3840] * window for i in range(0, len(samples) - 3840, 1920)]
+    power = np.abs(np.fft.rfft(np.array(frames), axis=1)) ** 2
+    spectrum = np.median(power, axis=0) / math.log(2)
+    bins = np.fft.rfftfreq(3840, 1 / SAMPLE_RATE)
+    near = (np.abs(bins - frequency) <= 150) & (np.abs(bins - frequency) >= 12.5)
+    return 2 * spectrum[near].mean() / (SAMPLE_RATE * np.sum(window ** 2))
+
+
+def injection_set(rng):
+    listing = []
+    recordings = [w for w in real_wavs() if os.path.exists(w[:-4] + '.txt')][::3]
+    for number, path in enumerate(recordings):
+        base = read(path)
+        occupied = [row['freq'] for row in oracle_rows(path)]
+        free = [f for f in INJECTION_FREQUENCIES if all(abs(f - o) >= FREE_DISTANCE_HZ for o in occupied)]
+        for frequency in free[:2]:
+            clean = read('clean/inject%d.wav' % frequency)
+            power = np.mean(clean[ACTIVE] ** 2)
+            psd = noise_psd(base, frequency)
+            for snr in INJECTION_LEVELS:
+                gain = np.sqrt(psd * 2500 * 10 ** (snr / 10) / power)
+                mixed = base.copy()
+                mixed[:len(clean)] += clean * gain
+                emit('inject', 'r%02d_f%d_s%+03d.wav' % (number, frequency, snr), mixed, listing)
+    save(listing, 'inject.txt')
+
+
 def noise_set(rng):
     listing = []
     for index in range(120):
@@ -92,5 +129,5 @@ def noise_set(rng):
 
 if __name__ == '__main__':
     os.chdir(sys.argv[1])
-    for seed, build in enumerate([grid_set, threshold_set, random_frequency_set, interference_set, noise_set]):
+    for seed, build in enumerate([grid_set, threshold_set, random_frequency_set, interference_set, injection_set, noise_set]):
         build(np.random.default_rng(1000 + seed))

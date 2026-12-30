@@ -26,3 +26,8 @@ encoder.encode(Jugo::Message.encode('CQ 2E0IHM IO90'), frequency: 1500, path: Fi
 [-200, -100, -50, -25, -12.5, 12.5, 25, 50, 100, 200].each do |offset|
   encoder.encode(Jugo::Message.encode('DL5XX F6ABC JN18'), frequency: 1500 + offset, path: File.join(clean, "interferer#{offset}.wav"), level: 0.5)
 end
+
+INJECTION_FREQUENCIES = [600, 1100, 1650, 2200, 2700].freeze
+INJECTION_FREQUENCIES.each_with_index do |frequency, index|
+  encoder.encode(Jugo::Message.encode(messages[index]), frequency: frequency, path: File.join(clean, "inject#{frequency}.wav"), level: 0.5)
+end
