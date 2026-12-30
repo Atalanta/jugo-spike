@@ -76,13 +76,11 @@ Load the operator helpers in the same Pry session. Connect them to the receiver 
 
 #+begin_src ruby
 load 'operating.rb'
-@call = '2E0IHM'
-@grid = 'IO90'
 @rx = receiver
 @tx = transmitter
 #+end_src
 
-Change ~@call~ and ~@grid~ to your callsign and locator before you transmit. ~load~ sets ~@frequency~ to 1500, the transmit audio frequency in Hz.
+~operating.rb~ sets ~@call~, ~@grid~, and ~@frequency~. ~@frequency~ is the transmit audio frequency in Hz.
 
 ~cqs~ listens to one slot and prints each CQ with a number, its parity, and its audio frequency. ~answer(1)~ calls station 1 from that list. It transmits on the parity opposite that CQ, at ~@frequency~. It sends your grid, then ~R~ and the SNR of their decode, then 73 once. It prints each slot as it happens. The last line is ~Completed with CALL~, ~Abandoned CALL~, or ~Terminated CALL~.
 
