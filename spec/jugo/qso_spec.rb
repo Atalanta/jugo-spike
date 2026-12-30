@@ -23,6 +23,15 @@ RSpec.describe Jugo::Qso do
     expect(qso.message).to eq('G4ABC 2E0IHM IO90')
   end
 
+  it 'abandons when the station is working someone else' do
+    qso.sent
+    qso.heard([Copy.new('M0XXX G4ABC -11', -8.0)])
+
+    expect(qso).to be_abandoned
+    expect(qso).not_to be_completed
+    expect(qso).not_to be_transmitting
+  end
+
   it 'keeps the same call across a missed boundary' do
     qso.missed
 

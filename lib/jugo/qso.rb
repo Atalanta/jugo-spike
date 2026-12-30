@@ -71,7 +71,9 @@ module Jugo
       @consecutive_misses = 0
       return if finished?
 
-      if established? && copies.any? { |copy| their_cq?(copy) }
+      if copies.any? { |copy| working_someone_else?(copy) }
+        @abandoned = true
+      elsif established? && copies.any? { |copy| their_cq?(copy) }
         @abandoned = true
       elsif copies.any? { |copy| acknowledgement_from_them?(copy) }
         @report_sent ? @signing = true : @terminated = true
@@ -105,6 +107,11 @@ module Jugo
     def their_cq?(copy)
       fields = copy.text.split
       fields.first == 'CQ' && fields.include?(@their_call)
+    end
+
+    def working_someone_else?(copy)
+      to, from, payload = copy.text.split
+      from == @their_call && to != @our_call && to != 'CQ' && !payload.nil?
     end
 
     def addressed?(copy)
