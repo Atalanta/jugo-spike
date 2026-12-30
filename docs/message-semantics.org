@@ -1,0 +1,21 @@
+* Message semantics to specify
+
+Jugo returns the text of each message and leaves its meaning to the caller. This note records the cases that a future message-semantics layer has to cover.
+
+** A CQ without a locator
+
+A live FT4 listen on 20 m on 2026-12-30 decoded ~CQ 9A60CBM~. The message has a callsign and no locator. The ~answer~ helper in ~operating.rb~ accepts only a CQ with three fields whose last field is a locator, so it rejects this message. ~operating.rb~ is unchanged.
+
+A semantics layer needs to treat the locator of a CQ as optional.
+
+** Callsigns
+
+- A message that carries a nonstandard callsign, or one longer than a standard callsign, transmits a hash of the call in some positions. ~Message#text~ shows ~<...>~ for a hash it cannot resolve. About 10 % of the decodes in the ~ft8_lib~ test recordings contain one. Resolving a hash needs a registry of callsigns heard earlier, which Jugo does not have yet.
+- A callsign can carry a suffix such as ~/P~ or ~/R~, and a standard CQ can name a target, as in ~CQ DX R6WA LN32~ from the FT8 test recordings. A field-position test for the callsign misreads both.
+
+** Open questions
+
+These belong to whoever specifies the layer:
+
+- Which message forms get a name, such as CQ, reply, report, roger report, RR73, and 73.
+- Whether the semantics read the unpacked text or the 77-bit payload.

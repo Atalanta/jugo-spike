@@ -1,6 +1,6 @@
 * Jugo - Amateur Radio in Ruby, one slot at a time
 
-Jugo provides a Ruby interface to FT8 and FT4, allowing amateur radio operators to receive and interrogate messages in both modes, and to transmit in FT8, using ordinary Ruby objects.
+Jugo provides a Ruby interface to FT8 and FT4, allowing amateur radio operators to receive, interrogate and transmit messages using ordinary Ruby objects.
 
 Name the sound card when building a receiver and a transmitter:
 
@@ -76,7 +76,6 @@ Known limits of FT4 reception:
 - The meaning of ~time_offset~ for FT4 is unvalidated.
 - The FT4 slot parity counts 7.5 second slots from :00, as FT8 does. It is unchecked against the even and odd setting in WSJT-X.
 - A recording longer than the slot raises ~Jugo::Decoder::DecodeError~. A 15 second FT8 recording decoded with ~mode: :ft4~ raises it.
-- FT4 transmission is not implemented. ~Jugo::Transmitter~ sends FT8 only.
 
 ** Transmitting
 
@@ -93,6 +92,19 @@ Each call transmits one message in the next slot of the given parity. The return
 ~transmit~ raises ~Jugo::Transmitter::MissedSlot~ before playing audio when the clock is more than the start tolerance past the start of the slot. The tolerance is 0.25 seconds unless set with ~tolerance:~.
 
 The tolerance applies to the moment playback is invoked. The signal is on air later, after process start, ALSA buffering and sound card interface latency. Measure the total delay on your own equipment. Synchronise the system clock to a time source such as NTP.
+
+*** Transmitting FT4
+
+Build the transmitter with ~mode: :ft4~. The slots last 7.5 seconds, and the parity follows the FT4 slot rules above:
+
+#+begin_src ruby
+transmitter = Jugo::Transmitter.new(audio_sink: sink, mode: :ft4)
+slot = transmitter.transmit('CQ 2E0IHM IO90', frequency: 1500, parity: :odd)
+#+end_src
+
+The encoder writes 6.5 seconds of audio with the signal beginning half a second in. The start tolerance of 0.25 seconds applies unchanged.
+
+FT4 transmission has been tested against a fake clock and a fake audio sink, and WSJT-X 3.0.2 (~jt9 -5~) decodes the generated audio to the expected messages. FT4 transmission is unverified on air. The tolerance and the sound card delay have not been measured for FT4.
 
 ** Encoding and decoding recordings
 
