@@ -23,6 +23,38 @@ RSpec.describe Jugo::Qso do
     expect(qso.message).to eq('G4ABC 2E0IHM IO90')
   end
 
+  it 'abandons after four calls with no report' do
+    4.times do
+      qso.sent
+      qso.heard([])
+    end
+
+    expect(qso).to be_abandoned
+    expect(qso).not_to be_completed
+    expect(qso).not_to be_transmitting
+  end
+
+  it 'allows four rogers after a report, then abandons' do
+    qso.sent
+    qso.heard([Copy.new('2E0IHM G4ABC -19', -8.2)])
+    4.times do
+      qso.sent
+      qso.heard([])
+    end
+
+    expect(qso).to be_abandoned
+    expect(qso).not_to be_completed
+  end
+
+  it 'still takes a report heard after the fourth call' do
+    3.times { qso.sent; qso.heard([]) }
+    qso.sent
+    qso.heard([Copy.new('2E0IHM G4ABC -19', -8.2)])
+
+    expect(qso).not_to be_abandoned
+    expect(qso.message).to eq('G4ABC 2E0IHM R-08')
+  end
+
   it 'calls again when their slot has nothing from them' do
     qso.sent
     qso.heard([])

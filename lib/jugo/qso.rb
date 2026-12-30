@@ -1,5 +1,7 @@
 module Jugo
   class Qso
+    TRANSMISSIONS_WITHOUT_PROGRESS = 4
+
     def initialize(their_call:, our_call:, our_grid:)
       @their_call = their_call
       @our_call = our_call
@@ -11,6 +13,7 @@ module Jugo
       @completed = false
       @terminated = false
       @abandoned = false
+      @transmissions = 0
     end
 
     def message
@@ -41,6 +44,7 @@ module Jugo
     end
 
     def sent
+      @transmissions += 1 unless @signing
       @report_sent = true if @report && !@signing
       @completed = true if @signing
       @listening = !@completed
@@ -55,6 +59,9 @@ module Jugo
         @report_sent ? @signing = true : @terminated = true
       elsif (report = copies.find { |copy| report_from_them?(copy) })
         @report = report.snr
+        @transmissions = 0
+      elsif @transmissions >= TRANSMISSIONS_WITHOUT_PROGRESS
+        @abandoned = true
       end
       @listening = false
     end
