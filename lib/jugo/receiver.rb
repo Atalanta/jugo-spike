@@ -11,7 +11,7 @@ module Jugo
     def listen
       slot = Slot.following(@clock.now)
       @clock.sleep_until(slot.start)
-      @decoder.decode(@audio_source.capture(slot))
+      @audio_source.capture(slot) { |recording| @decoder.decode(recording) }
     end
   end
 end
