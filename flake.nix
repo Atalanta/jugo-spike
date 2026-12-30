@@ -26,7 +26,7 @@
 
           buildPhase = ''
             runHook preBuild
-            $CC -shared -fPIC -O2 -DHAVE_STPCPY -I. -I${./ext} -o libft8.so ft8/*.c common/*.c fft/*.c ${./ext/jugo_decoder.c} -lm
+            $CC -shared -fPIC -O2 -DHAVE_STPCPY -I. -I${./ext} -o libft8.so ft8/*.c common/*.c fft/*.c ${./ext/jugo_decoder.c} ${./ext/jugo_encoder.c} -lm
             runHook postBuild
           '';
 
