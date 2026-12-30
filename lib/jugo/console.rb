@@ -76,6 +76,7 @@ module Jugo
 
     def answer(number)
       raise ArgumentError unless number.is_a?(Integer) && number.positive?
+      raise 'Select a CQ' unless @cqs
 
       decode = @cqs.fetch(number - 1)
       station = Cq.station(decode.message.text)
@@ -154,6 +155,7 @@ module Jugo
 
     def use_mode(mode)
       @mode = mode
+      @cqs = nil
       @rx = Receiver.new(audio_source: @audio_source, mode: mode, clock: clock)
       @tx = Transmitter.new(audio_sink: @audio_sink, mode: mode, clock: clock, encoder: encoder_for(mode))
     end
