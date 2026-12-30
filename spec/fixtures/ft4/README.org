@@ -1,0 +1,22 @@
+* FT4 fixtures
+
+These recordings come from =ft4sim=, the FT4 simulator in WSJT-X 3.0.2. WSJT-X generated the signal and its noise. Neither =ft8_lib= nor Jugo produced them. Each file is a 12 kHz mono 16 bit recording of one signal, about 6.05 seconds long.
+
+| File                          | Message           | Audio frequency | SNR in 2500 Hz | DT  |
+|-------------------------------+-------------------+-----------------+----------------+-----|
+| cq_1500hz_snr-08.wav          | CQ 2E0IHM IO90    | 1500 Hz         | -8 dB          | 0.0 |
+| reply_800hz_snr-14.wav        | G4ABC 2E0IHM -12  | 800 Hz          | -14 dB         | 0.2 |
+| rr73_2200hz_snr+00.wav        | G4ABC 2E0IHM RR73 | 2200 Hz         | 0 dB           | 0.0 |
+
+The WSJT-X decoder, =jt9 -5 -p 7.5 -d 3=, decodes each file to the message and frequency in the table, with the SNR in the table.
+
+** Regenerating
+
+=ft4sim= is not in the nixpkgs =wsjtx= package. This expression builds it:
+
+#+begin_src sh
+nix build --impure --expr 'let p = (builtins.getFlake "nixpkgs").legacyPackages.${builtins.currentSystem}; in p.wsjtx.overrideAttrs (o: { pname = "wsjtx-ft4tools"; buildPhase = "make -j$NIX_BUILD_CORES ft4sim ft4code"; installPhase = "mkdir -p $out/bin; cp ft4sim ft4code $out/bin"; })'
+result/bin/ft4sim "CQ 2E0IHM IO90" 1500.0 0.0 0.0 0.0 1 -8
+#+end_src
+
+The arguments after the message are frequency, DT, Doppler spread, delay, number of files and SNR. A Doppler spread and delay of zero give additive white Gaussian noise without fading. Each run draws new noise, so a regenerated file differs from the committed one.

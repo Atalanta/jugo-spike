@@ -51,4 +51,49 @@ RSpec.describe Jugo::Receiver do
       expect(decodes.map { |decode| decode.message.text }).to include('CQ R7IW LN35')
     end
   end
+
+  describe 'in FT4 mode' do
+    subject(:receiver) { described_class.new(clock: clock, audio_source: audio_source, mode: :ft4) }
+
+    let(:clock) { FakeClock.new(Time.utc(2019, 11, 11, 11, 1, 22)) }
+    let(:audio_source) { FixtureAudioSource.new(recording, clock: clock) }
+    let(:recording) { File.expand_path('../fixtures/ft4/cq_1500hz_snr-08.wav', __dir__) }
+    let(:next_slot_start) { Time.utc(2019, 11, 11, 11, 1, 22, 500_000) }
+    let(:slot) { Jugo::Slot.new(start: next_slot_start, duration: 7.5) }
+
+    it 'waits for the start of the next 7.5 second slot' do
+      receiver.listen
+
+      expect(clock.waits).to eq([next_slot_start])
+    end
+
+    it 'captures the audio of that 7.5 second slot once, after the slot has started' do
+      receiver.listen
+
+      expect(audio_source.slots).to eq([slot])
+      expect(audio_source.captured_at).to eq([next_slot_start])
+    end
+
+    it 'returns the FT4 message that WSJT-X decoded from the recording' do
+      decodes = receiver.listen
+
+      expect(decodes.map { |decode| decode.message.text }).to eq(['CQ 2E0IHM IO90'])
+    end
+
+    it 'places the message within 3 Hz of the frequency WSJT-X reported' do
+      expect(receiver.listen.first.frequency).to be_within(3).of(1500)
+    end
+
+    it 'attributes each decode to the 7.5 second slot that was captured' do
+      expect(receiver.listen.map(&:slot)).to eq([slot])
+    end
+
+    it 'reports the parity of the 7.5 second slot' do
+      expect(receiver.listen.first.slot.parity).to eq(:odd)
+    end
+
+    it 'rejects a mode that is neither ft8 nor ft4' do
+      expect { described_class.new(audio_source: audio_source, mode: :ft2) }.to raise_error(ArgumentError)
+    end
+  end
 end
