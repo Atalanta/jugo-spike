@@ -1,5 +1,7 @@
 require 'jugo/ft8_library'
 require 'jugo/message'
+require 'jugo/decode'
+require 'jugo/decoder'
 
 module Jugo
   def self.library
