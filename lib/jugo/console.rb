@@ -5,6 +5,11 @@ module Jugo
       'FT4'
     end
 
+    def ft8
+      use_mode(:ft8)
+      'FT8'
+    end
+
     private
 
     def use_mode(mode)
