@@ -85,4 +85,63 @@ RSpec.describe Jugo::Slot do
         .to raise_error(ArgumentError)
     end
   end
+
+  describe 'a slot of another duration' do
+    let(:ft4_duration) { 7.5 }
+
+    it 'lasts 15 seconds unless another duration is given' do
+      expect(described_class.new(start: Time.utc(2019, 11, 11, 11, 1, 30)).duration).to eq(15)
+    end
+
+    it 'keeps the duration it is given' do
+      slot = described_class.new(start: Time.utc(2019, 11, 11, 11, 1, 30), duration: ft4_duration)
+
+      expect(slot.duration).to eq(7.5)
+    end
+
+    it 'starts at the next 7.5 second boundary' do
+      slot = described_class.following(Time.utc(2019, 11, 11, 11, 1, 22), duration: ft4_duration)
+
+      expect([slot.start, slot.duration]).to eq([Time.utc(2019, 11, 11, 11, 1, 22, 500_000), 7.5])
+    end
+
+    it 'starts at the following boundary when the time is on a 7.5 second boundary' do
+      slot = described_class.following(Time.utc(2019, 11, 11, 11, 1, 22, 500_000), duration: ft4_duration)
+
+      expect(slot.start).to eq(Time.utc(2019, 11, 11, 11, 1, 30))
+    end
+
+    it 'starts a fraction of a second before a boundary at that boundary' do
+      slot = described_class.following(Time.utc(2019, 11, 11, 11, 1, 29, 900_000), duration: ft4_duration)
+
+      expect(slot.start).to eq(Time.utc(2019, 11, 11, 11, 1, 30))
+    end
+
+    {
+      [0, 0] => :even,
+      [7, 500_000] => :odd,
+      [15, 0] => :even,
+      [22, 500_000] => :odd,
+      [30, 0] => :even,
+      [52, 500_000] => :odd
+    }.each do |(second, microsecond), parity|
+      it "is #{parity} for the 7.5 second slot beginning at 11:01:#{second}.#{microsecond / 100_000}" do
+        slot = described_class.new(start: Time.utc(2019, 11, 11, 11, 1, second, microsecond), duration: ft4_duration)
+
+        expect(slot.parity).to eq(parity)
+      end
+    end
+
+    it 'is followed by a slot of the same duration starting 7.5 seconds later' do
+      slot = described_class.new(start: Time.utc(2019, 11, 11, 11, 1, 52, 500_000), duration: ft4_duration)
+
+      expect([slot.next.start, slot.next.duration, slot.next.parity]).to eq([Time.utc(2019, 11, 11, 11, 2, 0), 7.5, :even])
+    end
+
+    it 'starts at the first slot of the requested parity' do
+      slot = described_class.following(Time.utc(2019, 11, 11, 11, 1, 22), parity: :even, duration: ft4_duration)
+
+      expect(slot.start).to eq(Time.utc(2019, 11, 11, 11, 1, 30))
+    end
+  end
 end
