@@ -21,6 +21,7 @@ module Jugo
       @signing = false
       @confirming = false
       @signal_sent = false
+      @rr73_sent = false
       @completed = false
       @terminated = false
       @abandoned = false
@@ -74,6 +75,7 @@ module Jugo
       @transmissions += 1 unless @signing
       @report_sent = true if @report && !@signing
       @signal_sent = true if @signal && !@confirming && !@signing
+      @rr73_sent = true if @confirming
       @completed = true if @signing
       @listening = !@completed
     end
@@ -94,7 +96,9 @@ module Jugo
       @consecutive_misses = 0
       return if finished?
 
-      if @their_call.nil? && (caller = first_caller(copies))
+      if @rr73_sent
+        @completed = true
+      elsif @their_call.nil? && (caller = first_caller(copies))
         @their_call = caller.text.split[1]
         @signal = caller.snr
         @transmissions = 0

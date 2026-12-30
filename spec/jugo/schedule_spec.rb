@@ -36,7 +36,7 @@ RSpec.describe Jugo::Schedule do
       receiver: ScriptedReceiver.new(clock: cq_clock, receptions: [
         [copy('2E0IHM G4ABC IO91', -8.2)],
         [copy('2E0IHM G4ABC R-05', -7.0)],
-        [copy('2E0IHM G4ABC RR73', -6.0)]
+        [copy('2E0IHM G4ABC 73', -6.0)]
       ]),
       transmitter: sending,
       clock: cq_clock,
@@ -48,8 +48,7 @@ RSpec.describe Jugo::Schedule do
     expect(sending.sent.map { |sent| sent[:text] }).to eq([
       'CQ 2E0IHM IO90',
       'G4ABC 2E0IHM -08',
-      'G4ABC 2E0IHM RR73',
-      'G4ABC 2E0IHM 73'
+      'G4ABC 2E0IHM RR73'
     ])
     expect(sending.sent.count { |sent| sent[:text].start_with?('CQ ') }).to eq(1)
     expect(sending.sent.map { |sent| sent[:slot].parity }.uniq).to eq([:even])

@@ -36,7 +36,7 @@ RSpec.describe 'answering from the operator' do
     operator.instance_variable_set(:@rx, OperatorReceiver.new(clock: clock, receptions: [
       [operator_copy('2E0IHM G4ABC IO91', -8.2)],
       [operator_copy('2E0IHM G4ABC R-05', -7.0)],
-      [operator_copy('2E0IHM G4ABC RR73', -6.0)]
+      [operator_copy('2E0IHM G4ABC 73', -6.0)]
     ]))
 
     operator.seek
@@ -44,8 +44,7 @@ RSpec.describe 'answering from the operator' do
     expect(transmitter.sent.map { |sent| sent[:text] }).to eq([
       'CQ 2E0IHM IO90',
       'G4ABC 2E0IHM -08',
-      'G4ABC 2E0IHM RR73',
-      'G4ABC 2E0IHM 73'
+      'G4ABC 2E0IHM RR73'
     ])
     expect(transmitter.sent.map { |sent| sent[:slot].parity }.uniq).to eq([:even])
   end
