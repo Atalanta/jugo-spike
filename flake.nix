@@ -19,6 +19,11 @@
           version = "0-unstable";
           src = ft8_lib;
 
+          postPatch = ''
+            substituteInPlace common/monitor.c \
+              --replace-fail "#define LOG_LEVEL LOG_INFO" "#define LOG_LEVEL LOG_WARN"
+          '';
+
           buildPhase = ''
             runHook preBuild
             $CC -shared -fPIC -O2 -DHAVE_STPCPY -I. -I${./ext} -o libft8.so ft8/*.c common/*.c fft/*.c ${./ext/jugo_decoder.c} -lm
