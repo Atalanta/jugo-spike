@@ -22,5 +22,14 @@ module Jugo
     def text
       @library.unpack(payload)
     end
+
+    def ==(other)
+      other.is_a?(self.class) && payload == other.payload
+    end
+    alias eql? ==
+
+    def hash
+      payload.hash
+    end
   end
 end
