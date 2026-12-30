@@ -18,6 +18,36 @@ decodes = receiver.listen
 
 A ~plughw:~ device is recommended over ~hw:~. The decoder needs 12 kHz mono 16 bit audio, and ~plughw:~ lets ALSA convert from the format the card provides.
 
+** Transmitting
+
+Transmitting has not yet been verified on air. Try it first into a dummy load, or with the transmitter disabled.
+
+Each call transmits one message and then returns control. Nothing repeats. The sound card that feeds the transmitter must be named, and there is no default.
+
+#+begin_src ruby
+require 'jugo'
+transmitter = Jugo::Transmitter.new(audio_sink: Jugo::AlsaAudioSink.new(device: 'plughw:0,0'))
+slot = transmitter.transmit('CQ 2E0IHM IO90', frequency: 1500, parity: :even)
+#+end_src
+
+~transmit~ encodes the message first, then waits for the start of the next slot of the requested parity, plays the audio once, and returns the slot used. FT8 stations alternate slots: even slots start at :00 and :30 and odd slots at :15 and :45. To answer a station, transmit in the opposite parity to the slot in which it was heard:
+
+#+begin_src ruby
+decode = receiver.listen.first
+transmitter.transmit('F4ABC 2E0IHM IO90', frequency: 1500, parity: decode.slot.next.parity)
+#+end_src
+
+Playback must start within 0.25 seconds of the start of the slot, or ~transmit~ raises ~Jugo::Transmitter::MissedSlot~ and plays nothing. It never starts early, never starts in a slot that has already begun, and never shortens a message. The tolerance is set with ~tolerance:~. It measures the call to playback, not the radio, which also depends on process start, ALSA buffering and the interface, so check it on your own equipment. The system clock must be accurate.
+
+~Jugo::Encoder~ writes a message as a 14 second WAV file, with the signal beginning half a second in:
+
+#+begin_src ruby
+message = Jugo::Message.encode('CQ 2E0IHM IO90')
+Jugo::Encoder.new.encode(message, frequency: 1500, path: 'tx.wav', level: 0.2)
+#+end_src
+
+~level:~ is the peak digital amplitude as a fraction of full scale, from above 0 to 1, and not RF power. It defaults to 0.2. Set the drive level with the interface and watch the radio's ALC, because overdriving the audio input splatters across the band.
+
 ** Exploring with Pry
 
 The Nix dev shell provides [[https://pry.github.io][Pry]] for interrogating decodes. The recordings shipped with ~ft8_lib~ give a reproducible example, and ~JUGO_FT8_TEST_WAVS~ points at them.
